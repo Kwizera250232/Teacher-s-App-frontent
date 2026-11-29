@@ -33,7 +33,9 @@ export default function AdminLessonPlans({ token }) {
     setSending(true);
     try {
       const r = await api.post('/lesson-plan/admin/email', { teacher_ids, subject: subject.trim(), message: message.trim() }, token);
-      setSendMsg(`Sent to ${r.sent} teacher(s)${r.failed ? `, ${r.failed} failed` : ''}.`);
+      setSendMsg(r.queued != null
+        ? `Sending to ${r.queued} teacher(s) — emails are being delivered now.`
+        : `Sent to ${r.sent} teacher(s)${r.failed ? `, ${r.failed} failed` : ''}.`);
       setSubject(''); setMessage('');
     } catch (e2) {
       setSendErr(e2.message || 'Could not send.');
