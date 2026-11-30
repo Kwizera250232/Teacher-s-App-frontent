@@ -22,6 +22,7 @@ const StudentTextbooks = lazy(() => import('./pages/StudentTextbooks'));
 const TeacherConnect = lazy(() => import('./pages/TeacherConnect'));
 const TeacherLibrary = lazy(() => import('./pages/TeacherLibrary'));
 const TeacherPublicProfile = lazy(() => import('./pages/TeacherPublicProfile'));
+const PublicTeacherProfile = lazy(() => import('./pages/PublicTeacherProfile'));
 import IncomingCallWatcher from './components/IncomingCallWatcher';
 const TextbookReader = lazy(() => import('./pages/TextbookReader'));
 const SpeakingPractice = lazy(() => import('./pages/SpeakingPractice'));
@@ -267,6 +268,9 @@ function AppShell() {
                 } />
                 <Route path="/mbaza" element={
                   <ProtectedRoute role="student"><Suspense fallback={<div style={{padding:40,textAlign:'center'}}>Loading...</div>}><Mbaza /></Suspense></ProtectedRoute>
+                } />
+                <Route path="/teacher/:id" element={
+                  <Suspense fallback={<div style={{padding:40,textAlign:'center'}}>Loading...</div>}><PublicTeacherProfile /></Suspense>
                 } />
                 <Route path="/teacher-profile/:id" element={
                   <ProtectedRoute><TeacherPublicProfile /></ProtectedRoute>

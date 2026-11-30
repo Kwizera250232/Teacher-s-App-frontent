@@ -16,6 +16,7 @@ export default function TeacherPublicProfile() {
   const [saving, setSaving] = useState(false);
   const [call, setCall] = useState(null);
   const [bioOpen, setBioOpen] = useState(false);
+  const [shared, setShared] = useState(false);
   const [form, setForm] = useState({ bio: '', current_occupation: '', personal_motto: '', skills: '', favorite_subject: '' });
   const fileRef = useRef(null);
 
@@ -110,9 +111,29 @@ export default function TeacherPublicProfile() {
           {/* Actions */}
           <div style={{ display: 'flex', gap: 10, justifyContent: 'center', marginTop: 18, flexWrap: 'wrap' }}>
             {isMe ? (
-              <button type="button" onClick={() => setEditing((v) => !v)} style={{ padding: '10px 22px', borderRadius: 22, border: '1.5px solid #6366f1', background: editing ? '#6366f1' : '#fff', color: editing ? '#fff' : '#6366f1', fontWeight: 700, cursor: 'pointer' }}>
-                {editing ? 'Cancel' : '✏️ Edit Profile'}
-              </button>
+              <>
+                <button type="button" onClick={() => setEditing((v) => !v)} style={{ padding: '10px 22px', borderRadius: 22, border: '1.5px solid #6366f1', background: editing ? '#6366f1' : '#fff', color: editing ? '#fff' : '#6366f1', fontWeight: 700, cursor: 'pointer' }}>
+                  {editing ? 'Cancel' : '✏️ Edit Profile'}
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const url = `${window.location.origin}/teacher/${user?.id}`;
+                    try {
+                      if (navigator.share) {
+                        await navigator.share({ title: `${p.name} — Teacher on UClass`, url });
+                      } else {
+                        await navigator.clipboard?.writeText(url);
+                        setShared(true);
+                        setTimeout(() => setShared(false), 2000);
+                      }
+                    } catch (e) { /* cancelled */ }
+                  }}
+                  style={{ padding: '10px 22px', borderRadius: 22, border: 'none', background: '#16a34a', color: '#fff', fontWeight: 700, cursor: 'pointer' }}
+                >
+                  {shared ? '✓ Link copied!' : '🔗 Share my profile'}
+                </button>
+              </>
             ) : (
               <>
                 <button type="button" onClick={() => navigate(`/messages?to=${p.user_id || p.id}`)} style={{ padding: '10px 22px', borderRadius: 22, border: 'none', background: '#6366f1', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>💬 Message</button>
