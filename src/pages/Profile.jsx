@@ -388,6 +388,7 @@ export default function Profile() {
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState('');
   const [editMode, setEditMode] = useState(false);
+  const [shared, setShared] = useState(false);
 
   // form fields
   const [phone, setPhone] = useState('');
@@ -479,7 +480,24 @@ export default function Profile() {
         <div className="profile-header">
           <button className="btn btn-outline btn-sm" onClick={() => navigate(-1)}>← Back</button>
           <h1>My Profile</h1>
+          <div style={{ display: 'flex', gap: 8 }}>
+            {(user?.role === 'teacher' || user?.role === 'head_teacher') && (
+              <button
+                className="btn btn-primary btn-sm"
+                style={{ background: '#16a34a', borderColor: '#16a34a' }}
+                onClick={async () => {
+                  const url = `${window.location.origin}/teacher/${user?.id}`;
+                  try {
+                    if (navigator.share) { await navigator.share({ title: `${user?.name} — Teacher on UClass`, url }); }
+                    else { await navigator.clipboard?.writeText(url); setShared(true); setTimeout(() => setShared(false), 2000); }
+                  } catch (e) { /* cancelled */ }
+                }}
+              >
+                {shared ? '✓ Copied' : '🔗 Share'}
+              </button>
+            )}
           <button className="btn btn-primary btn-sm" onClick={() => setEditMode(true)}>✏️ Edit</button>
+          </div>
         </div>
 
         <DonateSupportBanner compact />
