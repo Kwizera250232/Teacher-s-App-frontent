@@ -117,11 +117,11 @@ export default function AddStudentsModal({ token, onClose, onNeedJoinSchool }) {
 
   // shrink big phone photos so they upload fast, keeping the text readable
   const shrink = (source, w, h) => new Promise((resolve) => {
-    const scale = Math.min(1, 2200 / Math.max(w, h));
+    const scale = Math.min(1, 1600 / Math.max(w, h));
     const c = document.createElement('canvas');
     c.width = Math.round(w * scale); c.height = Math.round(h * scale);
     c.getContext('2d').drawImage(source, 0, 0, c.width, c.height);
-    c.toBlob(resolve, 'image/jpeg', 0.9);
+    c.toBlob(resolve, 'image/jpeg', 0.8);
   });
 
   const capture = async () => {
