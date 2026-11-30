@@ -20,6 +20,7 @@ import AdminEducationHub from '../components/admin/AdminEducationHub';
 import AdminStudentArticles from '../components/admin/AdminStudentArticles';
 import AdminLessonPlans from '../components/admin/AdminLessonPlans';
 import AdminMfasha from '../components/admin/AdminMfasha';
+import AdminEarnings from '../components/admin/AdminEarnings';
 import SchoolRequestsPanel from '../components/SchoolRequestsPanel';
 import VerifiedBadge from '../components/VerifiedBadge';
 import { useInstallPrompt } from '../components/InstallPrompt';
@@ -32,6 +33,7 @@ const NAV = [
   { key: 'teachers', label: 'Teachers', icon: '👨‍🏫' },
   { key: 'head-teachers', label: 'Head Teachers', icon: '🏫' },
   { key: 'parents', label: 'Parents', icon: '👨‍👩‍👧' },
+  { key: 'earnings', label: 'Teacher Earnings', icon: '💰' },
   { key: 'lesson-plans', label: 'Lesson Plans', icon: '📝' },
   { key: 'students', label: 'Students', icon: '👩‍🎓' },
   { key: 'guests', label: 'Guests', icon: '👤' },
@@ -247,6 +249,7 @@ export default function AdminDashboard() {
           {page === 'ai-revision' && <AdminAIRevision token={token} />}
           {page === 'past-papers' && <AdminPastPapers token={token} />}
           {page === 'education-hub' && <AdminEducationHub token={token} />}
+          {page === 'earnings' && <AdminEarnings token={token} />}
           {page === 'lesson-plans' && <AdminLessonPlans token={token} />}
           {page === 'mfasha' && <AdminMfasha token={token} />}
           {page === 'settings' && <AdminSettings token={token} />}
