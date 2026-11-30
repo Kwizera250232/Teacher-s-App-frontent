@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import { api } from '../api';
+import { useState, useEffect, useRef } from 'react';
+import { api, uploadFile } from '../api';
 import { useAuth } from '../context/AuthContext';
 import { signupEmailDomain } from '../utils/schoolDomain';
 
@@ -76,6 +76,73 @@ export default function AddStudentsModal({ token, onClose, onNeedJoinSchool }) {
     })();
     return () => { cancelled = true; };
   }, [token]);
+
+  // ── photo of a class list → names in the box ──
+  const [camOpen, setCamOpen] = useState(false);
+  const [reading, setReading] = useState(false);
+  const [readNote, setReadNote] = useState('');
+  const videoRef = useRef(null);
+  const camStream = useRef(null);
+
+  const closeCam = () => { camStream.current?.getTracks().forEach((t) => t.stop()); camStream.current = null; setCamOpen(false); };
+  useEffect(() => () => camStream.current?.getTracks().forEach((t) => t.stop()), []);
+
+  const openCam = async () => {
+    setError('');
+    try {
+      const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } });
+      camStream.current = s;
+      setCamOpen(true);
+      setTimeout(() => { if (videoRef.current) videoRef.current.srcObject = s; }, 60);
+    } catch {
+      setError('Camera is not available — choose a photo of the list instead.');
+    }
+  };
+
+  const readNames = async (blob) => {
+    setReading(true); setError(''); setReadNote('');
+    try {
+      const fd = new FormData();
+      fd.append('image', blob, 'class-list.jpg');
+      const { names } = await uploadFile('/mfasha/read-names', fd, token);
+      if (!names?.length) { setError('No names were found in that photo. Try a clearer, closer photo.'); return; }
+      setBulkNames((prev) => (prev.trim() ? `${prev.trim()}\n` : '') + names.join('\n'));
+      setReadNote(`${names.length} name(s) copied from the photo. Please check them against your list before adding.`);
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setReading(false);
+    }
+  };
+
+  // shrink big phone photos so they upload fast, keeping the text readable
+  const shrink = (source, w, h) => new Promise((resolve) => {
+    const scale = Math.min(1, 2200 / Math.max(w, h));
+    const c = document.createElement('canvas');
+    c.width = Math.round(w * scale); c.height = Math.round(h * scale);
+    c.getContext('2d').drawImage(source, 0, 0, c.width, c.height);
+    c.toBlob(resolve, 'image/jpeg', 0.9);
+  });
+
+  const capture = async () => {
+    const v = videoRef.current;
+    if (!v || !v.videoWidth) return;
+    const blob = await shrink(v, v.videoWidth, v.videoHeight);
+    closeCam();
+    readNames(blob);
+  };
+
+  const pickPhoto = async (e) => {
+    const f = e.target.files?.[0];
+    e.target.value = '';
+    if (!f) return;
+    try {
+      const bmp = await createImageBitmap(f);
+      readNames(await shrink(bmp, bmp.width, bmp.height));
+    } catch {
+      readNames(f);
+    }
+  };
 
   const handleAddSingle = async () => {
     if (!name.trim()) return setError('Student name is required.');
@@ -292,6 +359,18 @@ export default function AddStudentsModal({ token, onClose, onNeedJoinSchool }) {
           <div>
             <div className="form-group">
               <label style={{ fontSize: 14, fontWeight: 600, color: '#374151' }}>Student Names (one per line) *</label>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', margin: '8px 0' }}>
+                <button type="button" className="btn btn-outline btn-sm" onClick={openCam} disabled={reading}>
+                  {reading ? 'Reading names…' : '📷 Take a photo of the list'}
+                </button>
+                {!reading && (
+                  <label style={{ fontSize: 13, color: '#2563eb', cursor: 'pointer' }}>
+                    or choose a photo
+                    <input type="file" accept="image/*" hidden onChange={pickPhoto} />
+                  </label>
+                )}
+              </div>
+              {readNote && <small style={{ color: '#16a34a', fontSize: 12, display: 'block', marginBottom: 6 }}>✓ {readNote}</small>}
               <textarea
                 style={{ width: '100%', padding: '10px 14px', border: '2px solid #e8e8e8', borderRadius: 8, fontSize: 14, minHeight: 120, resize: 'vertical', color: '#1e293b' }}
                 value={bulkNames}
@@ -405,6 +484,19 @@ export default function AddStudentsModal({ token, onClose, onNeedJoinSchool }) {
           <button className="btn btn-outline" onClick={onClose}>Close</button>
         </div>
       </div>
+
+      {camOpen && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.9)', zIndex: 10000, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 12 }}>
+          <div style={{ color: 'white', fontSize: 14, marginBottom: 10, textAlign: 'center' }}>
+            📷 Fit the whole list in the picture and hold steady
+          </div>
+          <video ref={videoRef} autoPlay playsInline muted style={{ maxWidth: '100%', maxHeight: '70vh', borderRadius: 10, background: '#000' }} />
+          <div style={{ display: 'flex', gap: 10, marginTop: 14 }}>
+            <button type="button" className="btn btn-primary" onClick={capture}>Capture list</button>
+            <button type="button" className="btn btn-outline" style={{ background: 'white' }} onClick={closeCam}>Cancel</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
