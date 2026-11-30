@@ -21,6 +21,7 @@ export default function AlumniProfile() {
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [shared, setShared] = useState(false);
   const [selectedMedia, setSelectedMedia] = useState(null);
   const [showSubscribers, setShowSubscribers] = useState(false);
   const [subscribers, setSubscribers] = useState([]);
@@ -275,6 +276,23 @@ export default function AlumniProfile() {
                 </button>
                 <button onClick={() => avatarFileRef.current?.click()} disabled={uploadingAvatar} style={{ padding: '10px 24px', borderRadius: 24, border: '1.5px solid #e2e8f0', background: '#fff', color: '#475569', fontWeight: 600, cursor: 'pointer', fontSize: 14, fontFamily: "'Inter', sans-serif" }}>
                   {uploadingAvatar ? 'Uploading...' : '📸 Change Photo'}
+                </button>
+                <button
+                  onClick={async () => {
+                    const url = `${UPLOADS_BASE}/share/teacher/${user?.id}`;
+                    try {
+                      if (navigator.share) {
+                        await navigator.share({ title: `${profile?.name || user?.name} — on UClass`, url });
+                      } else {
+                        await navigator.clipboard?.writeText(url);
+                        setShared(true);
+                        setTimeout(() => setShared(false), 2000);
+                      }
+                    } catch (e) { /* cancelled */ }
+                  }}
+                  style={{ padding: '10px 24px', borderRadius: 24, border: 'none', background: '#16a34a', color: '#fff', fontWeight: 600, cursor: 'pointer', fontSize: 14, fontFamily: "'Inter', sans-serif" }}
+                >
+                  {shared ? '✓ Link copied!' : '🔗 Share my profile'}
                 </button>
               </>
             ) : (

@@ -118,7 +118,7 @@ export default function TeacherPublicProfile() {
                 <button
                   type="button"
                   onClick={async () => {
-                    const url = `${window.location.origin}/teacher/${user?.id}`;
+                    const url = `${UPLOADS_BASE}/share/teacher/${user?.id}`;
                     try {
                       if (navigator.share) {
                         await navigator.share({ title: `${p.name} — Teacher on UClass`, url });

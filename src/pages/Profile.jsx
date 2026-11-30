@@ -486,7 +486,7 @@ export default function Profile() {
                 className="btn btn-primary btn-sm"
                 style={{ background: '#16a34a', borderColor: '#16a34a' }}
                 onClick={async () => {
-                  const url = `${window.location.origin}/teacher/${user?.id}`;
+                  const url = `${UPLOADS_BASE}/share/teacher/${user?.id}`;
                   try {
                     if (navigator.share) { await navigator.share({ title: `${user?.name} — Teacher on UClass`, url }); }
                     else { await navigator.clipboard?.writeText(url); setShared(true); setTimeout(() => setShared(false), 2000); }
