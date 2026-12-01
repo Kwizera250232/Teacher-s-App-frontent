@@ -94,6 +94,85 @@ function TeacherRow({ t, i }) {
   );
 }
 
+function StandingsSection({ token }) {
+  const [data, setData] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    fetch(`${API_BASE}/catmarks/school-standings`, { headers: { Authorization: `Bearer ${token}` } })
+      .then((r) => r.json())
+      .then((d) => { if (alive) setData(d); })
+      .catch(() => { if (alive) setData({ classes: [], top_students: [] }); });
+    return () => { alive = false; };
+  }, [token]);
+
+  if (!data) return null;
+  const classes = data.classes || [];
+  const tops = data.top_students || [];
+  if (!classes.length && !tops.length) return null;
+
+  const medal = (i) => ['🥇', '🥈', '🥉'][i] || `${i + 1}.`;
+  const pctColor = (p) => (p >= 75 ? '#16a34a' : p >= 50 ? '#d97706' : '#dc2626');
+
+  return (
+    <div style={{ display: 'grid', gap: 14, marginBottom: 16 }}>
+      {/* Class standings */}
+      {classes.length > 0 && (
+        <div style={{ border: '1px solid #e2e8f0', borderRadius: 12, padding: 14, background: '#fff' }}>
+          <h3 style={{ margin: '0 0 4px', fontSize: 15 }}>🏆 Class standings — marks entered by teachers</h3>
+          <p style={{ margin: '0 0 10px', fontSize: 12, color: '#94a3b8' }}>Ranked by class average. Tap-free overview — top 3 students shown per class.</p>
+          {classes.map((c, i) => (
+            <div key={c.id} style={{ padding: '10px 4px', borderTop: i ? '1px solid #f1f5f9' : 'none' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                <span style={{ fontSize: 18, width: 30, textAlign: 'center' }}>{medal(i)}</span>
+                <div style={{ flex: 1, minWidth: 140 }}>
+                  <div style={{ fontSize: 14, fontWeight: 700, color: '#0f172a' }}>{c.name}</div>
+                  <div style={{ fontSize: 11.5, color: '#94a3b8' }}>{c.teacher_name}{c.subject ? ` · ${c.subject}` : ''}{c.grade ? ` · ${c.grade}` : ''}</div>
+                </div>
+                <div style={{ textAlign: 'right' }}>
+                  <div style={{ fontSize: 16, fontWeight: 800, color: pctColor(c.avg_pct) }}>{c.avg_pct}%</div>
+                  <div style={{ fontSize: 10.5, color: '#94a3b8' }}>{c.students_marked} marked</div>
+                </div>
+              </div>
+              {c.top_students?.length > 0 && (
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', margin: '8px 0 0 40px' }}>
+                  {c.top_students.map((s, si) => (
+                    <span key={s.id} style={{
+                      fontSize: 11.5, fontWeight: 700, padding: '3px 10px', borderRadius: 20,
+                      background: si === 0 ? '#fef3c7' : '#f1f5f9',
+                      color: si === 0 ? '#92400e' : '#475569',
+                      border: `1px solid ${si === 0 ? '#fcd34d' : '#e2e8f0'}`,
+                    }}>
+                      {['👑', '🥈', '🥉'][si]} {s.name} — {s.pct}%
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* School top students */}
+      {tops.length > 0 && (
+        <div style={{ border: '1px solid #e2e8f0', borderRadius: 12, padding: 14, background: '#fff' }}>
+          <h3 style={{ margin: '0 0 4px', fontSize: 15 }}>🌟 Best students in UClass marks</h3>
+          <p style={{ margin: '0 0 10px', fontSize: 12, color: '#94a3b8' }}>Top 10 across the whole school (average of all their marked classes).</p>
+          {tops.map((s, i) => (
+            <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 4px', borderTop: i ? '1px solid #f1f5f9' : 'none', fontSize: 13 }}>
+              <span style={{ fontSize: 16, width: 30, textAlign: 'center' }}>{['🥇', '🥈', '🥉'][i] || `${i + 1}.`}</span>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontWeight: 700, color: '#0f172a', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.name}</div>
+                <div style={{ fontSize: 11.5, color: '#94a3b8', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.classes}</div>
+              </div>
+              <span style={{ fontSize: 14, fontWeight: 800, color: pctColor(s.avg_pct) }}>{s.avg_pct}%</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function HtOverviewPanel({ token, onError, onGoReports, onGoSchool }) {
   const [data, setData] = useState(null);
   const [teachers, setTeachers] = useState(null);
@@ -193,6 +272,9 @@ export default function HtOverviewPanel({ token, onError, onGoReports, onGoSchoo
         )}
         {(teachers || []).map((t, i) => <TeacherRow key={t.id} t={t} i={i} />)}
       </div>
+
+      {/* Marks standings */}
+      <StandingsSection token={token} />
 
       {/* Recent submissions */}
       <div style={{ border: '1px solid #e2e8f0', borderRadius: 12, padding: 14, background: '#fff' }}>
