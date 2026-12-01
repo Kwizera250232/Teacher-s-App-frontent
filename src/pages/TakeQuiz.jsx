@@ -10,11 +10,14 @@ import ClassPaywall from '../components/ClassPaywall';
 import SoloQuizReflectionWizard from '../components/quizReflection/SoloQuizReflectionWizard';
 import '../pages/Dashboard.css';
 
-export default function TakeQuiz() {
-  const { classId, quizId } = useParams();
+export default function TakeQuiz({ classId: propClassId, quizId: propQuizId, embedded = false, onExit }) {
+  const params = useParams();
+  const classId = propClassId || params.classId;
+  const quizId = propQuizId || params.quizId;
   const { token, user } = useAuth();
   const navigate = useNavigate();
   const goBack = () => {
+    if (embedded && onExit) { onExit(); return; }
     if (user?.role === 'guest') navigate('/guest/dashboard');
     else navigate(-1);
   };

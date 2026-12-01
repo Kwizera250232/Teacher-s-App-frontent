@@ -1,8 +1,10 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api';
-
+import Whiteboard from './Whiteboard';
+import LiveQuizBoard from './LiveQuizBoard';
 import { useCoachingAudio } from '../hooks/useCoachingAudio';
+import TakeQuiz from '../pages/TakeQuiz';
 
 const POLL_MS = 3000;
 
@@ -155,7 +157,8 @@ function VideoGrid({ audio, user, participants, teacherId, teacherName }) {
 }
 
 
-function ParticipantAvatar({ p, size = 56, speakPermission, handRaised, isSelf, onGiveSpeak, onRevokeSpeak, isTeacher, compact }) {
+function ParticipantAvatar({ p, size = 56, penHolder, speakPermission, handRaised, isSelf, onGivePen, onRevokePen, onGiveSpeak, onRevokeSpeak, isTeacher, compact }) {
+  const hasPen = penHolder === p.student_id;
   const canSpeak = speakPermission === p.student_id;
   const raised = handRaised?.includes(p.student_id);
   return (
@@ -165,11 +168,12 @@ function ParticipantAvatar({ p, size = 56, speakPermission, handRaised, isSelf, 
         background: `linear-gradient(135deg, #6366f1, #764ba2)`,
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         color: '#fff', fontWeight: 700, fontSize: size > 40 ? 18 : 14, margin: '0 auto 4px',
-        border: canSpeak ? '3px solid #10b981' : '3px solid transparent',
+        border: hasPen ? '3px solid #f59e0b' : canSpeak ? '3px solid #10b981' : '3px solid transparent',
         position: 'relative',
         boxShadow: canSpeak ? '0 0 8px rgba(16,185,129,0.5)' : 'none',
       }}>
         {p.name?.charAt(0)?.toUpperCase()}
+        {hasPen && <span style={{ position: 'absolute', bottom: -2, right: -2, fontSize: size > 40 ? 14 : 10 }}>✍️</span>}
         {canSpeak && <span style={{ position: 'absolute', top: -2, left: -2, fontSize: size > 40 ? 14 : 10 }}>🎙️</span>}
         {raised && <span style={{ position: 'absolute', top: -4, right: -4, fontSize: size > 40 ? 16 : 12, animation: 'bounce 1s infinite' }}>✋</span>}
       </div>
@@ -180,6 +184,10 @@ function ParticipantAvatar({ p, size = 56, speakPermission, handRaised, isSelf, 
           </div>
           {isTeacher && (
             <div style={{ display: 'flex', gap: 2, justifyContent: 'center', marginTop: 2, flexWrap: 'wrap' }}>
+              <button onClick={() => hasPen ? onRevokePen?.(p.student_id) : onGivePen?.(p.student_id)}
+                style={{ fontSize: 9, padding: '1px 5px', border: '1px solid #e2e8f0', borderRadius: 4, background: hasPen ? '#fef3c7' : '#fff', cursor: 'pointer' }}>
+                {hasPen ? 'Revoke Pen' : 'Give Pen'}
+              </button>
               <button onClick={() => canSpeak ? onRevokeSpeak?.(p.student_id) : onGiveSpeak?.(p.student_id)}
                 style={{ fontSize: 9, padding: '1px 5px', border: '1px solid #e2e8f0', borderRadius: 4, background: canSpeak ? '#d1fae5' : '#fff', cursor: 'pointer' }}>
                 {canSpeak ? 'Mute' : 'Speak'}
@@ -756,7 +764,10 @@ function LiveCoachingWorkspace({ classId, sessionId, token, user, onExit, onErro
   const [session, setSession] = useState(null);
   const [state, setState] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [showWhiteboard, setShowWhiteboard] = useState(true);
   const [showExercises, setShowExercises] = useState(false);
+  const canvasRef = useRef(null);
+  const saveTimer = useRef(null);
 
   // Load session detail
   useEffect(() => {
@@ -805,6 +816,17 @@ function LiveCoachingWorkspace({ classId, sessionId, token, user, onExit, onErro
       onError?.(e.message);
     }
   };
+
+  // Debounced whiteboard save — students see it live via state polling
+  const onWhiteboardChange = useCallback(() => {
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(async () => {
+      if (canvasRef.current) {
+        const dataUrl = canvasRef.current.toDataURL('image/png');
+        await updateState({ whiteboard_data: dataUrl });
+      }
+    }, 500);
+  }, [classId, sessionId, token]); // eslint-disable-line
 
   const finishSession = async () => {
     if (!confirm('Finish this coaching session? Results will be available.')) return;
@@ -855,6 +877,8 @@ function LiveCoachingWorkspace({ classId, sessionId, token, user, onExit, onErro
   const questions = session?.questions || [];
   const isPaused = state?.is_paused;
   const speakPermission = state?.speak_permission_id;
+  const penHolder = state?.pen_holder_id;
+  const canDraw = !penHolder || penHolder === user.id;
 
   return (
     <div style={{ padding: '8px 0', minHeight: '60vh' }}>
@@ -890,7 +914,9 @@ function LiveCoachingWorkspace({ classId, sessionId, token, user, onExit, onErro
           </button>
         )}
         <div style={{ width: 1, height: 24, background: '#e2e8f0' }} />
-        <span />
+        <button style={{ ...btnOutline, ...btnSm }} onClick={() => setShowWhiteboard(!showWhiteboard)}>
+          {showWhiteboard ? 'Hide Board' : 'Show Board'}
+        </button>
         {questions.length > 0 && (
           <button style={{ ...btnSm, padding: '4px 10px', fontSize: 12, border: 'none', borderRadius: 6, cursor: 'pointer', background: showExercises ? '#667eea' : '#e2e8f0', color: showExercises ? '#fff' : '#64748b', fontWeight: 700 }} onClick={toggleExercises}>
             {showExercises ? '📋 Close Quiz' : '📋 Open Quiz'}
@@ -908,8 +934,28 @@ function LiveCoachingWorkspace({ classId, sessionId, token, user, onExit, onErro
       {/* Live video — shown when any camera is on */}
       <VideoGrid audio={audio} user={user} participants={participants} teacherId={session?.teacher_id} teacherName="Teacher" />
 
-      {/* Main area: quiz status + participants */}
+      {/* Main area: whiteboard + quiz status + participants */}
       <div style={{ display: 'flex', gap: 12, flexDirection: 'column' }}>
+        {showWhiteboard && (
+          <div style={{ background: '#fff', borderRadius: 12, boxShadow: '0 1px 3px rgba(0,0,0,0.08)', overflow: 'hidden', position: 'relative' }}>
+            <Whiteboard
+              live
+              canDraw={canDraw}
+              externalCanvasRef={canvasRef}
+              onDataChange={onWhiteboardChange}
+              initialData={state?.whiteboard_data}
+              height={420}
+            />
+            {!canDraw && (
+              <div style={{ padding: '6px 12px', background: '#fef3c7', fontSize: 12, color: '#92400e', textAlign: 'center' }}>
+                ✍️ {state?.pen_holder_name} has the pen
+              </div>
+            )}
+            {session?.quiz_id && (
+              <LiveQuizBoard classId={classId} sessionId={sessionId} token={token} isTeacher />
+            )}
+          </div>
+        )}
         {showExercises && session?.quiz_id && (
           <div style={{ background: '#fff', borderRadius: 12, boxShadow: '0 1px 3px rgba(0,0,0,0.08)', padding: 18 }}>
             <h3 style={{ margin: '0 0 4px', fontSize: 16, color: '#0f4c3a', textAlign: 'center' }}>📋 Quiz is open{session.quiz_title ? `: ${session.quiz_title}` : ''}</h3>
@@ -966,9 +1012,12 @@ function LiveCoachingWorkspace({ classId, sessionId, token, user, onExit, onErro
                 key={p.student_id}
                 p={p}
                 size={64}
+                penHolder={penHolder}
                 speakPermission={speakPermission}
                 handRaised={handRaised}
                 isTeacher={true}
+                onGivePen={(sid) => updateState({ pen_holder_id: sid })}
+                onRevokePen={() => updateState({ pen_holder_id: null })}
                 onGiveSpeak={(sid) => updateState({ speak_permission_id: sid })}
                 onRevokeSpeak={() => updateState({ speak_permission_id: null })}
               />
@@ -1100,6 +1149,8 @@ function LiveCoachingStudentView({ classId, sessionId, token, user, onExit, onEr
   const [stateLoading, setStateLoading] = useState(true);
   const [handRaised, setHandRaised] = useState(false);
   const navigate = useNavigate();
+  const canvasRef = useRef(null);
+  const saveTimer = useRef(null);
 
   // Join session
   useEffect(() => {
@@ -1166,6 +1217,17 @@ function LiveCoachingStudentView({ classId, sessionId, token, user, onExit, onEr
     api.put(`/classes/${classId}/coaching-sessions/${sessionId}/state`, { hand_raised: currentList }, token).catch(() => {});
   };
 
+  // Debounced whiteboard save — only students holding the pen can draw
+  const onWhiteboardChange = useCallback(() => {
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(() => {
+      if (canvasRef.current) {
+        const dataUrl = canvasRef.current.toDataURL('image/png');
+        api.put(`/classes/${classId}/coaching-sessions/${sessionId}/state`, { whiteboard_data: dataUrl }, token).catch(() => {});
+      }
+    }, 500);
+  }, [classId, sessionId, token]);
+
   // Results state - must be before any early returns (React hooks rule)
   const [results, setResults] = useState(null);
   // Fetch results when session completes
@@ -1184,6 +1246,9 @@ function LiveCoachingStudentView({ classId, sessionId, token, user, onExit, onEr
   const isPaused = state?.is_paused;
   const showExercises = state?.show_exercises;
   const speakPermission = state?.speak_permission_id;
+  const penHolder = state?.pen_holder_id;
+  const hasPen = penHolder === user.id;
+  const canDraw = hasPen;
 
 
 
@@ -1301,18 +1366,32 @@ function LiveCoachingStudentView({ classId, sessionId, token, user, onExit, onEr
         </div>
       )}
 
-      {/* Live quiz — opens the normal quiz so marking/results match the rest of the app */}
+      {/* Live whiteboard — teacher writes, students watch; pen holder can draw */}
+      {!isPaused && (
+        <div style={{ background: '#fff', borderRadius: 12, boxShadow: '0 1px 3px rgba(0,0,0,0.08)', overflow: 'hidden', marginBottom: 16, position: 'relative' }}>
+          <div style={{ padding: 8, borderBottom: '1px solid #e2e8f0', fontSize: 13, color: '#64748b', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span>{hasPen ? '✍️ You have the pen!' : state?.pen_holder_name ? `${state.pen_holder_name} is writing…` : '🖊️ Class whiteboard'}</span>
+          </div>
+          <Whiteboard
+            live
+            canDraw={canDraw}
+            externalCanvasRef={canvasRef}
+            onDataChange={onWhiteboardChange}
+            initialData={state?.whiteboard_data}
+            height={420}
+          />
+          {session?.quiz_id && (
+            <LiveQuizBoard classId={classId} sessionId={sessionId} token={token} isTeacher={false} />
+          )}
+        </div>
+      )}
+
+      {/* Live quiz — the quiz opens right here in the session, no navigation away */}
       {!isPaused && showExercises && session?.quiz_id && (
-        <div style={{ background: '#fff', borderRadius: 12, boxShadow: '0 1px 3px rgba(0,0,0,0.08)', marginBottom: 16, padding: 18, textAlign: 'center' }}>
-          <h3 style={{ margin: '0 0 6px', fontSize: 16, color: '#0f4c3a' }}>📋 Quiz is open{session.quiz_title ? `: ${session.quiz_title}` : ''}</h3>
-          <p style={{ margin: '0 0 12px', fontSize: 13, color: '#64748b' }}>Take it now — your marks are saved like a normal quiz.</p>
-          <button
-            onClick={() => navigate(`/student/classes/${classId}/quizzes/${session.quiz_id}`)}
-            className="btn btn-primary"
-            style={{ padding: '10px 28px', fontSize: 15, fontWeight: 700 }}
-          >
-            ▶ Take Quiz
-          </button>
+        <div style={{ background: '#fff', borderRadius: 12, boxShadow: '0 1px 3px rgba(0,0,0,0.08)', marginBottom: 16, padding: 18 }}>
+          <h3 style={{ margin: '0 0 6px', fontSize: 16, color: '#0f4c3a', textAlign: 'center' }}>📋 Quiz is open{session.quiz_title ? `: ${session.quiz_title}` : ''}</h3>
+          <p style={{ margin: '0 0 12px', fontSize: 13, color: '#64748b', textAlign: 'center' }}>Take it now — your marks are saved like a normal quiz and the class sees the live top 5.</p>
+          <TakeQuiz classId={classId} quizId={session.quiz_id} embedded onExit={() => {}} />
         </div>
       )}
 
@@ -1326,6 +1405,7 @@ function LiveCoachingStudentView({ classId, sessionId, token, user, onExit, onEr
                 key={p.student_id}
                 p={p}
                 size={48}
+                penHolder={penHolder}
                 speakPermission={speakPermission}
                 handRaised={handRaisedList}
                 isSelf={p.student_id === user.id}
