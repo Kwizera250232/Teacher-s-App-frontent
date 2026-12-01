@@ -21,34 +21,24 @@ export default function StudentPremiumCard({ token }) {
   const expiringSoon = active.length > 0 && soonest <= 7;
 
   return (
-    <div
+    <button
+      type="button"
       onClick={() => navigate('/student/premium')}
       style={{
-        borderRadius: 18, overflow: 'hidden', cursor: 'pointer', marginBottom: 16,
-        background: 'linear-gradient(135deg,#1e1b4b,#5b21b6 55%,#7c3aed)',
-        boxShadow: '0 8px 24px rgba(91,33,182,.30)', color: '#fff',
+        display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+        width: '100%', border: 'none', cursor: 'pointer', marginBottom: 14,
+        background: 'linear-gradient(135deg,#fbbf24,#f59e0b)', color: '#1e1e1e',
+        borderRadius: 14, padding: '12px 16px', fontWeight: 900, fontSize: 14,
+        letterSpacing: .4, fontFamily: 'inherit',
+        boxShadow: '0 4px 14px rgba(245,158,11,.35)',
       }}
     >
-      <div style={{ padding: '16px 18px', display: 'flex', alignItems: 'center', gap: 14 }}>
-        <div style={{ fontSize: 34, lineHeight: 1 }}>{active.length ? '👑' : '💳'}</div>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontWeight: 900, fontSize: 16, letterSpacing: .4 }}>
-            UClass Premium
-          </div>
-          <div style={{ fontSize: 12.5, color: '#ddd6fe', marginTop: 2 }}>
-            {active.length
-              ? `Active in ${active.length} class${active.length > 1 ? 'es' : ''} · ${soonest} day${soonest === 1 ? '' : 's'} left${expiringSoon ? ' — renew soon!' : ''}`
-              : 'Your premium expired — renew to keep learning'}
-          </div>
-        </div>
-        <div style={{
-          background: '#ffcc00', color: '#1e1e1e', borderRadius: 12,
-          padding: '9px 14px', fontWeight: 900, fontSize: 13, whiteSpace: 'nowrap',
-          boxShadow: '0 3px 10px rgba(0,0,0,.25)',
-        }}>
-          PAY NEXT TERM →
-        </div>
-      </div>
-    </div>
+      👑 PAY NEXT TERM
+      <span style={{ fontWeight: 600, fontSize: 12.5, opacity: .75 }}>
+        {active.length
+          ? `· ${soonest} day${soonest === 1 ? '' : 's'} left${expiringSoon ? ' — renew soon!' : ''}`
+          : '· premium expired — renew'}
+      </span>
+    </button>
   );
 }
