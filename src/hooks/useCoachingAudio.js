@@ -581,10 +581,12 @@ export function useCoachingAudio({ classId, sessionId, token, user, canSpeak, pa
     }
   }, [canSpeak, stopMic]);
 
-  // ── Resume audio playback on first user gesture ──
-  // Mobile browsers (and some desktop ones) keep AudioContext suspended until
-  // the user taps/clicks — without this the listener hears nothing.
+  // ── Resume audio playback AND activate mic on first user gesture ──
+  // Mobile browsers keep AudioContext suspended AND may defer mic capture
+  // until the user interacts — the first tap anywhere turns the mic on so
+  // students don't have to find the 🎙 button before the teacher hears them.
   useEffect(() => {
+    let micTried = false;
     const resumeAll = () => {
       Object.values(peersRef.current).forEach(peer => {
         if (peer.audioCtx && peer.audioCtx.state === 'suspended') {
@@ -594,6 +596,10 @@ export function useCoachingAudio({ classId, sessionId, token, user, canSpeak, pa
       setNeedsTap(Object.values(peersRef.current).some(
         peer => peer.audioCtx && peer.audioCtx.state === 'suspended'
       ));
+      if (!micTried && !micOnRef.current && (canSpeakRef.current || isTeacherRef.current)) {
+        micTried = true;
+        startMic().catch(() => {});
+      }
     };
     window.addEventListener('pointerdown', resumeAll);
     window.addEventListener('touchstart', resumeAll);
