@@ -11,6 +11,7 @@ import ClassMomentsFold from '../components/classMoments/ClassMomentsFold';
 import QuizTeacherCommentPopup from '../components/quizReflection/QuizTeacherCommentPopup';
 import { LiveCoachingStudentPanel } from '../components/LiveCoachingPanel';
 import RecordedLessons from '../components/RecordedLessons';
+import StudentPremiumCard from '../components/StudentPremiumCard';
 import AlumniWelcome from '../pages/alumni/AlumniWelcome';
 import { useClassMomentAlerts } from '../hooks/useClassMomentAlerts';
 import { classMomentDetailPath } from '../utils/classMomentPaths';
@@ -372,6 +373,8 @@ export default function StudentDashboard() {
                       </div>
                     )}
                   </section>
+
+                  <StudentPremiumCard token={token} />
 
                   <div className="student-parent-invite-banner">
                     <div>
