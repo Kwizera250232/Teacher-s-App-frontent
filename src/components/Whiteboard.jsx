@@ -47,6 +47,7 @@ const Whiteboard = forwardRef(function Whiteboard({ onSave, onCancel, live = fal
   const [textInput, setTextInput] = useState('');
   const [textFontSize, setTextFontSize] = useState(20);
   const textAreaRef = useRef(null);
+  const textCursorRef = useRef(30); // next Y where typed text is appended
 
   // Stroke storage — each stroke = { points: [[x,y,pressure]], color, pen, eraser }
   const strokesRef = useRef([]);
@@ -248,6 +249,7 @@ const Whiteboard = forwardRef(function Whiteboard({ onSave, onCancel, live = fal
         ctx.fillStyle = '#fff';
         ctx.fillRect(0, 0, canvasRef.current.width, canvasRef.current.height);
         ctx.drawImage(img, 0, 0, cssW, cssH);
+        textCursorRef.current = 30;
       };
       img.src = initialData;
     }
@@ -396,6 +398,7 @@ const Whiteboard = forwardRef(function Whiteboard({ onSave, onCancel, live = fal
     // Move all to redo for undo-clear
     redoStackRef.current = [...strokesRef.current];
     strokesRef.current = [];
+    textCursorRef.current = 30;
     redrawAll();
     if (live && onDataChange) onDataChange();
   };
@@ -421,13 +424,13 @@ const Whiteboard = forwardRef(function Whiteboard({ onSave, onCancel, live = fal
 
     ctx.save();
     ctx.fillStyle = isEraser ? '#ffffff' : color;
-    ctx.font = `${textFontSize}px 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif`;
+    ctx.font = `bold ${textFontSize}px Arial, Helvetica, sans-serif`;
     ctx.textBaseline = 'top';
 
     // Word-wrap the text
     const words = text.split(/\s+/);
     let line = '';
-    let y = padding;
+    let y = textCursorRef.current; // append below previous text — never mixed
     const lines = [];
 
     for (const word of words) {
@@ -454,6 +457,7 @@ const Whiteboard = forwardRef(function Whiteboard({ onSave, onCancel, live = fal
       ctx.fillText(l, padding, y);
       y += lineHeight;
     }
+    textCursorRef.current = y + 14; // next block starts below this one
 
     ctx.restore();
 
