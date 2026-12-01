@@ -157,9 +157,9 @@ function VideoGrid({ audio, user, participants, teacherId, teacherName }) {
 }
 
 
-function ParticipantAvatar({ p, size = 56, penHolder, speakPermission, handRaised, isSelf, onGivePen, onRevokePen, onGiveSpeak, onRevokeSpeak, isTeacher, compact }) {
+function ParticipantAvatar({ p, size = 56, penHolder, handRaised, isSelf, onGivePen, onRevokePen, isTeacher, compact }) {
   const hasPen = penHolder === p.student_id;
-  const canSpeak = speakPermission === p.student_id;
+  const canSpeak = true; // open mic — everyone in the classroom can talk
   const raised = handRaised?.includes(p.student_id);
   return (
     <div style={{ textAlign: 'center', position: 'relative' }}>
@@ -188,10 +188,9 @@ function ParticipantAvatar({ p, size = 56, penHolder, speakPermission, handRaise
                 style={{ fontSize: 9, padding: '1px 5px', border: '1px solid #e2e8f0', borderRadius: 4, background: hasPen ? '#fef3c7' : '#fff', cursor: 'pointer' }}>
                 {hasPen ? 'Revoke Pen' : 'Give Pen'}
               </button>
-              <button onClick={() => canSpeak ? onRevokeSpeak?.(p.student_id) : onGiveSpeak?.(p.student_id)}
-                style={{ fontSize: 9, padding: '1px 5px', border: '1px solid #e2e8f0', borderRadius: 4, background: canSpeak ? '#d1fae5' : '#fff', cursor: 'pointer' }}>
-                {canSpeak ? 'Mute' : 'Speak'}
-              </button>
+              <span style={{ fontSize: 9, padding: '1px 5px', border: '1px solid #10b981', borderRadius: 4, background: '#d1fae5', color: '#065f46' }}>
+                🎙 Open mic
+              </span>
             </div>
           )}
         </>
@@ -1013,13 +1012,10 @@ function LiveCoachingWorkspace({ classId, sessionId, token, user, onExit, onErro
                 p={p}
                 size={64}
                 penHolder={penHolder}
-                speakPermission={speakPermission}
                 handRaised={handRaised}
                 isTeacher={true}
                 onGivePen={(sid) => updateState({ pen_holder_id: sid })}
                 onRevokePen={() => updateState({ pen_holder_id: null })}
-                onGiveSpeak={(sid) => updateState({ speak_permission_id: sid })}
-                onRevokeSpeak={() => updateState({ speak_permission_id: null })}
               />
             ))}
           </div>
@@ -1033,7 +1029,6 @@ function LiveCoachingWorkspace({ classId, sessionId, token, user, onExit, onErro
                   <div key={sid} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '2px 0' }}>
                     <span>{stu?.name?.split(' ')[0] || 'Student'}</span>
                     <div style={{ display: 'flex', gap: 4 }}>
-                      <button onClick={() => { updateState({ speak_permission_id: sid, hand_raised: handRaised.filter(id => id !== sid) }); }} style={{ fontSize: 9, padding: '1px 5px', border: '1px solid #10b981', borderRadius: 3, background: '#d1fae5', cursor: 'pointer' }}>Allow</button>
                       <button onClick={() => updateState({ hand_raised: handRaised.filter(id => id !== sid) })} style={{ fontSize: 9, padding: '1px 5px', border: '1px solid #e2e8f0', borderRadius: 3, background: '#fff', cursor: 'pointer' }}>Clear</button>
                     </div>
                   </div>
@@ -1406,7 +1401,6 @@ function LiveCoachingStudentView({ classId, sessionId, token, user, onExit, onEr
                 p={p}
                 size={48}
                 penHolder={penHolder}
-                speakPermission={speakPermission}
                 handRaised={handRaisedList}
                 isSelf={p.student_id === user.id}
                 isTeacher={false}
