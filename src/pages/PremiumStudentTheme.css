@@ -849,3 +849,140 @@
     flex: 1 1 calc(50% - 3px) !important;
   }
 }
+
+/* === KIDS-FRIENDLY THEME (student dashboard only) === */
+/* Bright sidebar — same layout, playful colors */
+.student-mobile-menu .admin-sidebar {
+  background: linear-gradient(180deg, #4f46e5 0%, #7c3aed 55%, #a855f7 100%);
+}
+
+.student-mobile-menu .admin-sidebar-brand {
+  border-bottom-color: rgba(255,255,255,0.18);
+}
+
+.student-mobile-menu .admin-brand-text {
+  font-weight: 800;
+  letter-spacing: 0.3px;
+}
+
+.student-mobile-menu .admin-nav-item {
+  color: rgba(255,255,255,0.82);
+  font-weight: 600;
+}
+
+/* Colorful icon chips — every menu item gets its own color */
+.student-mobile-menu .admin-nav-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 12px;
+  font-size: 1.15rem;
+  background: rgba(255,255,255,0.16);
+  flex-shrink: 0;
+}
+
+.student-mobile-menu .admin-nav-item:nth-child(1) .admin-nav-icon { background: #38bdf8; }
+.student-mobile-menu .admin-nav-item:nth-child(2) .admin-nav-icon { background: #f472b6; }
+.student-mobile-menu .admin-nav-item:nth-child(3) .admin-nav-icon { background: #fbbf24; }
+.student-mobile-menu .admin-nav-item:nth-child(4) .admin-nav-icon { background: #4ade80; }
+.student-mobile-menu .admin-nav-item:nth-child(5) .admin-nav-icon { background: #a78bfa; }
+.student-mobile-menu .admin-nav-item:nth-child(6) .admin-nav-icon { background: #fb923c; }
+.student-mobile-menu .admin-nav-item:nth-child(7) .admin-nav-icon { background: #2dd4bf; }
+.student-mobile-menu .admin-nav-item:nth-child(8) .admin-nav-icon { background: #facc15; }
+.student-mobile-menu .admin-nav-item:nth-child(9) .admin-nav-icon { background: #f87171; }
+.student-mobile-menu .admin-nav-item:nth-child(10) .admin-nav-icon { background: #fb7185; }
+
+.student-mobile-menu .admin-nav-item:hover {
+  background: rgba(255,255,255,0.14);
+  color: #fff;
+}
+
+.student-mobile-menu .admin-nav-item.active {
+  background: rgba(255,255,255,0.92);
+  color: #5b21b6;
+  border-right: none;
+  border-radius: 14px;
+  margin: 0 8px;
+  padding-left: 0.65rem;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+
+.student-mobile-menu .admin-nav-label {
+  font-weight: 600;
+}
+
+/* Softer, lighter page background */
+.student-mobile-menu.admin-layout {
+  background: #f5f3ff;
+}
+
+.student-mobile-menu .admin-topbar {
+  background: #ffffff;
+  border-bottom: 2px solid #ede9fe;
+}
+
+/* Tool cards — each gets a soft pastel tint, kids see a rainbow of options */
+.student-dashboard-classic .student-tools-grid .student-tool-card {
+  border: none !important;
+  color: #fff !important;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.12) !important;
+}
+
+.student-dashboard-classic .student-tools-grid .student-tool-card:nth-child(6n+1) { background: linear-gradient(135deg,#0ea5e9,#38bdf8) !important; }
+.student-dashboard-classic .student-tools-grid .student-tool-card:nth-child(6n+2) { background: linear-gradient(135deg,#8b5cf6,#a78bfa) !important; }
+.student-dashboard-classic .student-tools-grid .student-tool-card:nth-child(6n+3) { background: linear-gradient(135deg,#f59e0b,#fbbf24) !important; }
+.student-dashboard-classic .student-tools-grid .student-tool-card:nth-child(6n+4) { background: linear-gradient(135deg,#10b981,#34d399) !important; }
+.student-dashboard-classic .student-tools-grid .student-tool-card:nth-child(6n+5) { background: linear-gradient(135deg,#ec4899,#f472b6) !important; }
+.student-dashboard-classic .student-tools-grid .student-tool-card:nth-child(6n) { background: linear-gradient(135deg,#f97316,#fb923c) !important; }
+
+.student-dashboard-classic .student-tools-grid .student-tool-label {
+  color: #fff !important;
+  font-weight: 700 !important;
+}
+
+.student-dashboard-classic .student-tools-grid .student-tool-icon {
+  background: rgba(255,255,255,0.25);
+  border-radius: 16px;
+  width: 56px;
+  height: 56px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.student-dashboard-classic .student-tools-grid .student-tool-card:hover {
+  transform: translateY(-4px) scale(1.02) !important;
+  box-shadow: 0 12px 28px rgba(0,0,0,0.18) !important;
+}
+
+/* Class cards — a different friendly color per class, kids spot theirs instantly */
+.student-dashboard-classic .class-card-wrap--square .class-card--square {
+  border: none !important;
+  color: #fff !important;
+}
+
+.student-dashboard-classic .class-card-wrap--square:nth-child(5n+1) .class-card--square { background: linear-gradient(135deg,#6366f1,#818cf8) !important; }
+.student-dashboard-classic .class-card-wrap--square:nth-child(5n+2) .class-card--square { background: linear-gradient(135deg,#059669,#34d399) !important; }
+.student-dashboard-classic .class-card-wrap--square:nth-child(5n+3) .class-card--square { background: linear-gradient(135deg,#d97706,#fbbf24) !important; }
+.student-dashboard-classic .class-card-wrap--square:nth-child(5n+4) .class-card--square { background: linear-gradient(135deg,#db2777,#f472b6) !important; }
+.student-dashboard-classic .class-card-wrap--square:nth-child(5n) .class-card--square { background: linear-gradient(135deg,#0891b2,#22d3ee) !important; }
+
+.student-dashboard-classic .class-card--square .class-card-header h3,
+.student-dashboard-classic .class-card--square .class-teacher,
+.student-dashboard-classic .class-card--square .class-card-footer,
+.student-dashboard-classic .class-card--square .class-code-display .code-value,
+.student-dashboard-classic .class-card--square .class-code-display .code-label {
+  color: #fff !important;
+}
+
+.student-dashboard-classic .class-card--square .subject-tag {
+  background: rgba(255,255,255,0.25) !important;
+  color: #fff !important;
+}
+
+.student-dashboard-classic .class-card--square .class-card-icon {
+  background: rgba(255,255,255,0.25) !important;
+  color: #fff !important;
+}
