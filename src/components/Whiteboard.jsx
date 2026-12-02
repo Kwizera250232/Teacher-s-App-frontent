@@ -249,7 +249,8 @@ const Whiteboard = forwardRef(function Whiteboard({ onSave, onCancel, live = fal
         ctx.fillStyle = '#fff';
         ctx.fillRect(0, 0, canvasRef.current.width, canvasRef.current.height);
         ctx.drawImage(img, 0, 0, cssW, cssH);
-        textCursorRef.current = 30;
+        // Do NOT reset textCursorRef here — the live sync reloads the image after
+        // every save, and resetting was exactly what made new text overlap the old.
       };
       img.src = initialData;
     }
