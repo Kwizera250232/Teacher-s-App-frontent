@@ -2,7 +2,7 @@
 // - App shell + static assets cached so the app opens without internet
 // - API calls are NEVER cached (auth/data must be fresh)
 // - Quiz answers queue in the page (localStorage) and sync on reconnect
-const CACHE = 'ucl-shell-v1';
+const CACHE = 'ucl-shell-v2';
 const INDEX_KEY = '/index.html';
 
 self.addEventListener('install', () => {

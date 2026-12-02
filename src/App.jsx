@@ -113,6 +113,9 @@ class AppErrorBoundary extends Component {
           >
             Reload
           </button>
+          <p style={{ marginTop: 18, fontSize: 11, color: '#94a3b8', maxWidth: 520, margin: '18px auto 0', wordBreak: 'break-word' }}>
+            {String(this.state.error?.message || this.state.error || '').slice(0, 300)}
+          </p>
         </div>
       );
     }
