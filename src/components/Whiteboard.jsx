@@ -423,6 +423,30 @@ const Whiteboard = forwardRef(function Whiteboard({ onSave, onCancel, live = fal
     const lineHeight = textFontSize * 1.4;
     const maxWidth = cssW - padding * 2;
 
+    // Find the lowest non-white pixel row on the canvas so new text is
+    // appended below ALL existing content (previous text AND pen strokes),
+    // no matter how many times the live sync reloaded the board.
+    let contentBottom = 0;
+    try {
+      const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+      const rowStep = Math.max(1, Math.floor(dpr * 2)); // sample rows
+      for (let yPx = canvas.height - 1; yPx >= 0; yPx -= rowStep) {
+        let rowHasInk = false;
+        for (let xPx = 0; xPx < canvas.width; xPx += Math.max(1, Math.floor(dpr * 4))) {
+          const i = (Math.floor(yPx) * canvas.width + Math.floor(xPx)) * 4;
+          // ink = anything that is not white/transparent-ish
+          if (imgData[i + 3] > 20 && (imgData[i] < 245 || imgData[i + 1] < 245 || imgData[i + 2] < 245)) {
+            rowHasInk = true;
+            break;
+          }
+        }
+        if (rowHasInk) {
+          contentBottom = yPx / dpr; // convert back to CSS units
+          break;
+        }
+      }
+    } catch (e) { /* getImageData unavailable — fall back to cursor */ }
+
     ctx.save();
     ctx.fillStyle = isEraser ? '#ffffff' : color;
     ctx.font = `bold ${textFontSize}px Arial, Helvetica, sans-serif`;
@@ -431,7 +455,7 @@ const Whiteboard = forwardRef(function Whiteboard({ onSave, onCancel, live = fal
     // Word-wrap the text
     const words = text.split(/\s+/);
     let line = '';
-    let y = textCursorRef.current; // append below previous text — never mixed
+    let y = contentBottom > 0 ? contentBottom + 12 : padding; // always below existing content
     const lines = [];
 
     for (const word of words) {
