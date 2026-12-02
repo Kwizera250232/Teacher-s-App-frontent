@@ -125,7 +125,13 @@ export function useCoachingAudio({ classId, sessionId, token, user, canSpeak, pa
 
   // ── Create and send an offer ──
   const createOffer = useCallback(async (peer) => {
-    if (peer.makingOffer) return;
+    if (peer.makingOffer) {
+      // Never drop a needed renegotiation — queue it and run it right after.
+      // Without this, mic tracks added during an in-flight offer were silently
+      // never sent (the "teacher can't hear some students" bug).
+      peer.needsReoffer = true;
+      return;
+    }
     try {
       peer.makingOffer = true;
       console.log('[audio] Creating offer to', peer.userId);
@@ -140,6 +146,10 @@ export function useCoachingAudio({ classId, sessionId, token, user, canSpeak, pa
       console.error('[audio] offer error:', e);
     } finally {
       peer.makingOffer = false;
+      if (peer.needsReoffer) {
+        peer.needsReoffer = false;
+        createOffer(peer).catch(() => {});
+      }
     }
   }, [classId, sessionId, token]);
 
