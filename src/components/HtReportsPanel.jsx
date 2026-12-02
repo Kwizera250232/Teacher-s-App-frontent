@@ -84,6 +84,7 @@ export default function HtReportsPanel({ token, onError }) {
   const [saved, setSaved] = useState('');
   const [frontFile, setFrontFile] = useState(null);
   const [backFile, setBackFile] = useState(null);
+  const [reportType, setReportType] = useState('end_term');
   const [subs, setSubs] = useState([]);
   const [editZones, setEditZones] = useState(false);
 
@@ -109,6 +110,7 @@ export default function HtReportsPanel({ token, onError }) {
       const fd = new FormData();
       if (frontFile) fd.append('front', frontFile);
       if (backFile) fd.append('back', backFile);
+      fd.append('report_type', reportType);
       const res = await fetch(`${API_BASE}/catmarks/report-card/template`, {
         method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: fd,
       });
@@ -188,6 +190,14 @@ export default function HtReportsPanel({ token, onError }) {
           <div>
             <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#374151', marginBottom: 3 }}>Back page</label>
             <input type="file" accept="image/*,.pdf" style={{ ...inp, fontSize: 12, width: 220 }} onChange={(e) => setBackFile(e.target.files?.[0] || null)} />
+          </div>
+          <div>
+            <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#374151', marginBottom: 3 }}>This card is used for</label>
+            <select value={reportType} onChange={(e) => setReportType(e.target.value)} style={{ ...inp, fontSize: 12, width: 160 }}>
+              <option value="end_term">End-Term report</option>
+              <option value="mid_term">Mid-Term report</option>
+              <option value="yearly">End-of-Year report</option>
+            </select>
           </div>
           <button type="button" className="premium-action-button premium-action-button--create" disabled={busy} onClick={uploadCard}>
             {busy ? '⏳ Uploading…' : '⬆ Save school card'}
