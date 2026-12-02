@@ -23,6 +23,7 @@ export function useCoachingAudio({ classId, sessionId, token, user, canSpeak, pa
   // True when remote audio arrived but the browser is blocking playback
   // (autoplay policy) — UI should show a "tap to hear" button.
   const [needsTap, setNeedsTap] = useState(false);
+  const [micError, setMicError] = useState("");
 
   const localStreamRef = useRef(null);
   const cameraStreamRef = useRef(null);
@@ -193,20 +194,28 @@ export function useCoachingAudio({ classId, sessionId, token, user, canSpeak, pa
     };
 
     pc.ontrack = (e) => {
-      console.log('[audio] Got remote track from', otherUserId);
-      audioEl.srcObject = e.streams[0];
-      peer.remoteStream = e.streams[0];
-      // Track video separately for the video grid
+      console.log('[audio] Got remote', e.track.kind, 'track from', otherUserId);
+      // Combine ALL remote tracks (audio + video) into one stream per peer.
+      // CRITICAL: mic audio and camera video arrive as SEPARATE streams — using
+      // e.streams[0] directly meant the camera stream overwrote the audio stream
+      // and everyone went silent when a camera opened.
+      if (!peer.combined) peer.combined = new MediaStream();
+      if (!peer.combined.getTracks().includes(e.track)) peer.combined.addTrack(e.track);
+      audioEl.srcObject = peer.combined;
+      peer.remoteStream = peer.combined;
+
       if (e.track.kind === 'video') {
-        setRemoteStreams(prev => ({ ...prev, [otherUserId]: e.streams[0] }));
+        setRemoteStreams(prev => ({ ...prev, [otherUserId]: peer.combined }));
         e.track.onended = () => {
           setRemoteStreams(prev => { const n = { ...prev }; delete n[otherUserId]; return n; });
         };
       }
       setConnected(true);
 
-      // Route audio through AudioContext → GainNode → destination
-      // This ensures audio follows the system output device (headphones)
+      // Route audio through AudioContext → GainNode → destination.
+      // Only do this once per peer, and only when an AUDIO track is present —
+      // creating it from a video-only stream produced silence forever.
+      if (e.track.kind !== 'audio' || peer.audioCtx) return;
       try {
         const ctx = new (window.AudioContext || window.webkitAudioContext)();
         // Resume if suspended (browser autoplay policy) — flag UI if a tap is needed
@@ -214,7 +223,7 @@ export function useCoachingAudio({ classId, sessionId, token, user, canSpeak, pa
           ctx.resume().catch(() => {});
           setNeedsTap(true);
         }
-        const source = ctx.createMediaStreamSource(e.streams[0]);
+        const source = ctx.createMediaStreamSource(peer.combined);
         const analyser = ctx.createAnalyser();
         analyser.fftSize = 256;
         const gainNode = ctx.createGain();
@@ -430,6 +439,11 @@ export function useCoachingAudio({ classId, sessionId, token, user, canSpeak, pa
       return true;
     } catch (e) {
       console.error('[audio] mic error:', e);
+      setMicError(
+        e.name === 'NotAllowedError' ? 'Mic blocked — tap 🔇 then allow microphone access'
+        : e.name === 'NotFoundError' ? 'No microphone found on this device'
+        : 'Mic could not open — check that no other app is using it'
+      );
       return false;
     }
   }, [startLevelDetection, user.id, createOffer]);
@@ -656,7 +670,7 @@ export function useCoachingAudio({ classId, sessionId, token, user, canSpeak, pa
 
   return {
     micOn, volume, audioEnabled, connected, peerCount,
-    speakingLevel, remoteSpeaking, needsTap,
+    speakingLevel, remoteSpeaking, needsTap, micError,
     cameraOn, localVideo, remoteStreams, toggleCamera,
     toggleMic, changeVolume, toggleAudio, startMic, stopMic, resumeAudio,
   };

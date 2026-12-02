@@ -1348,6 +1348,7 @@ function LiveCoachingStudentView({ classId, sessionId, token, user, onExit, onEr
           return <SoundWave key={uid} level={lvl} color={isTeacher ? '#ef4444' : '#3b82f6'} label={isTeacher ? 'Teacher' : (p?.name?.split(' ')[0] || 'Student')} size="small" />;
         })}
         {!audio.micOn && <span style={{ fontSize: 12, color: '#f59e0b', fontWeight: 700 }}>🔇 Muted — tap 🎙 to speak</span>}
+        {audio.micError && !audio.micOn && <span style={{ fontSize: 12, color: '#dc2626', fontWeight: 700 }}>⚠️ {audio.micError}</span>}
         {audio.micOn && <span style={{ fontSize: 12, color: '#10b981', fontWeight: 700 }}>🎙️ You are live — everyone can hear you</span>}
       </div>
 
