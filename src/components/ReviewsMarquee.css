@@ -1,0 +1,146 @@
+/* Reviews marquee — landing page, scrolls left → right, pauses on hover/press */
+.rm-section {
+  margin-top: 64px;
+}
+
+.rm-head { text-align: center; margin-bottom: 26px; }
+.rm-kicker {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: #6366f1;
+}
+.rm-title {
+  margin: 0;
+  font-size: clamp(22px, 3.4vw, 32px);
+  font-weight: 900;
+  color: #0f172a;
+}
+
+.rm-viewport {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+  padding: 8px 0 18px;
+}
+
+.rm-track {
+  display: flex;
+  gap: 18px;
+  width: max-content;
+}
+
+/* Seamless loop only when we duplicated the list */
+.rm-track--loop {
+  animation-name: rmScroll;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+.rm-viewport:hover .rm-track--loop,
+.rm-track--paused {
+  animation-play-state: paused !important;
+}
+
+/* moves left → right */
+@keyframes rmScroll {
+  from { transform: translateX(-50%); }
+  to   { transform: translateX(0); }
+}
+
+.rm-card {
+  position: relative;
+  width: 300px;
+  flex-shrink: 0;
+  background: #fff;
+  border-radius: 20px;
+  padding: 20px 20px 16px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.07), 0 0 0 1px #eef2f7;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.rm-quote {
+  position: absolute;
+  top: 6px;
+  right: 16px;
+  font-size: 56px;
+  line-height: 1;
+  font-weight: 900;
+  color: #e0e7ff;
+  pointer-events: none;
+}
+
+.rm-text {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: #334155;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.rm-footer {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-top: auto;
+}
+
+.rm-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #e0e7ff;
+  flex-shrink: 0;
+}
+.rm-avatar--initial {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  color: #fff;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.rm-who { display: flex; flex-direction: column; min-width: 0; }
+.rm-name {
+  font-size: 14px;
+  font-weight: 800;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rm-sub { display: flex; align-items: center; gap: 6px; margin-top: 2px; min-width: 0; }
+.rm-role {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 3px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.rm-role--teacher { background: #eef2ff; color: #4f46e5; }
+.rm-role--head { background: #fdf4ff; color: #a21caf; }
+.rm-role--student { background: #ecfdf5; color: #059669; }
+
+.rm-school {
+  font-size: 11px;
+  color: #94a3b8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 640px) {
+  .rm-card { width: 260px; }
+}

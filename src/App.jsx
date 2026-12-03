@@ -25,6 +25,7 @@ const TeacherPublicProfile = lazy(() => import('./pages/TeacherPublicProfile'));
 const PublicTeacherProfile = lazy(() => import('./pages/PublicTeacherProfile'));
 const StudentPremiumPage = lazy(() => import('./pages/StudentPremiumPage'));
 import IncomingCallWatcher from './components/IncomingCallWatcher';
+import FeedbackPopup from './components/FeedbackPopup';
 const TextbookReader = lazy(() => import('./pages/TextbookReader'));
 const SpeakingPractice = lazy(() => import('./pages/SpeakingPractice'));
 const QuizResults = lazy(() => import('./pages/QuizResults'));
@@ -163,6 +164,7 @@ function AppShell() {
       <OfflineBanner />
       <EmailConfirmBanner />
       <IncomingCallWatcher />
+      <FeedbackPopup />
       <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
         <AppErrorBoundary>
         <Suspense fallback={<div className="app-route-loading" style={{padding:40,textAlign:'center'}}>Loading…</div>}>

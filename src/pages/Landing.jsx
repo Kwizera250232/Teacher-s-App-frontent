@@ -4,6 +4,7 @@ import DonateSupportBanner from '../components/DonateSupportBanner';
 import UClassSlideShow from '../components/UClassSlideShow';
 import TutorialVideo, { TutorialVideoDownloadLink } from '../components/TutorialVideo';
 import LandingRoleSignup from '../components/LandingRoleSignup';
+import ReviewsMarquee from '../components/ReviewsMarquee';
 import { API_BASE } from '../api';
 
 // ── Live platform stats — animated counters fed by /api/public/stats ──
@@ -494,6 +495,7 @@ export default function Landing() {
         </section>
 
         <LandingRoleSignup />
+        <ReviewsMarquee />
 
         <section className="mt-16 animate-fade-up" style={{ animationDelay: '120ms' }}>
           <div className="mb-6 flex items-end justify-between gap-4">
