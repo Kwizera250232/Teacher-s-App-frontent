@@ -412,6 +412,7 @@ export default function Landing() {
         <TutorialVideoDownloadLink />
 
         <LandingStatsCard />
+        <ReviewsMarquee />
 
         <section className="grid animate-fade-up gap-8 rounded-3xl bg-white p-6 shadow-xl shadow-indigo-100 ring-1 ring-indigo-100 md:grid-cols-2 md:items-center md:p-10">
           <div>
@@ -495,7 +496,6 @@ export default function Landing() {
         </section>
 
         <LandingRoleSignup />
-        <ReviewsMarquee />
 
         <section className="mt-16 animate-fade-up" style={{ animationDelay: '120ms' }}>
           <div className="mb-6 flex items-end justify-between gap-4">
