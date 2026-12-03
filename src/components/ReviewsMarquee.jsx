@@ -74,12 +74,11 @@ export default function ReviewsMarquee() {
 
   if (!reviews || reviews.length === 0) return null;
 
-  // Repeat the list until the strip is full enough to scroll, then
-  // duplicate once for a seamless loop — animates even with 1 review.
-  let filled = [...reviews];
-  while (filled.length < 8) filled = [...filled, ...reviews];
-  const items = [...filled, ...filled];
-  const duration = Math.max(35, items.length * 4);
+  // Every review shown exactly once. Enough reviews → seamless loop;
+  // few reviews → the small set travels across the screen by itself.
+  const loop = reviews.length >= 5;
+  const items = loop ? [...reviews, ...reviews] : reviews;
+  const duration = Math.max(20, items.length * 5);
 
   return (
     <section className="rm-section animate-fade-up" style={{ animationDelay: '80ms' }}>
@@ -90,7 +89,7 @@ export default function ReviewsMarquee() {
       <div className="rm-viewport">
         <div
           ref={trackRef}
-          className="rm-track rm-track--loop"
+          className={`rm-track ${loop ? 'rm-track--loop' : 'rm-track--slide'}`}
           style={{ animationDuration: `${duration}s` }}
         >
           {items.map((r, i) => <ReviewCard key={`${r.id}-${i}`} r={r} />)}

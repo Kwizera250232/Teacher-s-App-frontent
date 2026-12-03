@@ -32,21 +32,29 @@
   width: max-content;
 }
 
-/* Seamless loop only when we duplicated the list */
-.rm-track--loop {
-  animation-name: rmScroll;
+.rm-track--loop,
+.rm-track--slide {
   animation-timing-function: linear;
   animation-iteration-count: infinite;
 }
-.rm-viewport:hover .rm-track--loop,
+.rm-track--loop { animation-name: rmScroll; }
+.rm-track--slide { animation-name: rmSlide; }
+
+.rm-viewport:hover .rm-track,
 .rm-track--paused {
   animation-play-state: paused !important;
 }
 
-/* moves left → right */
+/* duplicated strip: moves left → right seamlessly */
 @keyframes rmScroll {
   from { transform: translateX(-50%); }
   to   { transform: translateX(0); }
+}
+
+/* few reviews: the strip itself travels left → right across the page */
+@keyframes rmSlide {
+  from { transform: translateX(-100%); }
+  to   { transform: translateX(100vw); }
 }
 
 .rm-card {
