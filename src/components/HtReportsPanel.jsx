@@ -78,7 +78,8 @@ function ZoneEditor({ src, zones, onChange, zoneDefs }) {
 }
 
 export default function HtReportsPanel({ token, onError }) {
-  const [tpl, setTpl] = useState(null);
+  const [templates, setTemplates] = useState({});
+  const [defaults, setDefaults] = useState(null);
   const [layout, setLayout] = useState(null);
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState('');
@@ -88,14 +89,23 @@ export default function HtReportsPanel({ token, onError }) {
   const [subs, setSubs] = useState([]);
   const [editZones, setEditZones] = useState(false);
 
+  const tpl = templates?.[reportType] || null;
+
+  const pickType = (t) => {
+    setReportType(t); setSaved(''); setEditZones(false);
+    setLayout(templates?.[t]?.layout || defaults);
+  };
+
   const load = async () => {
     try {
       const [t, i] = await Promise.all([
         fetch(`${API_BASE}/catmarks/report-card/template`, { headers: { Authorization: `Bearer ${token}` } }).then((r) => r.json()),
         fetch(`${API_BASE}/catmarks/reports-inbox`, { headers: { Authorization: `Bearer ${token}` } }).then((r) => r.json()),
       ]);
-      setTpl(t.template || null);
-      setLayout(t.template?.layout || t.defaults || null);
+      const map = t.templates || {};
+      setTemplates(map);
+      setDefaults(t.defaults || null);
+      setLayout((map[reportType] || map.end_term || t.template)?.layout || t.defaults || null);
       setSubs(i.submissions || []);
     } catch (e) {
       onError?.(e.message || 'Could not load reports.');
@@ -116,9 +126,10 @@ export default function HtReportsPanel({ token, onError }) {
       });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(d.error || `Failed (${res.status})`);
-      setTpl(d.template); setLayout(d.template?.layout || layout);
+      setTemplates((m) => ({ ...m, [reportType]: d.template }));
+      setLayout(d.template?.layout || layout);
       setFrontFile(null); setBackFile(null);
-      setSaved('✅ Report card saved — every teacher in the school now uses this End-Term format.');
+      setSaved(`✅ ${TYPE_NAMES[reportType] || 'Report'} card saved — every teacher in the school now uses this format.`);
     } catch (e) {
       onError?.(e.message || 'Could not upload the report card.');
     } finally {
@@ -132,7 +143,7 @@ export default function HtReportsPanel({ token, onError }) {
       const res = await fetch(`${API_BASE}/catmarks/report-card/template/layout`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ layout }),
+        body: JSON.stringify({ layout, report_type: reportType }),
       });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(d.error || `Failed (${res.status})`);
@@ -162,6 +173,12 @@ export default function HtReportsPanel({ token, onError }) {
   };
 
   const TYPE_META = { mid_term: '📄 Mid-Term', end_term: '📑 End-Term', yearly: '📅 Yearly' };
+  const TYPE_NAMES = { mid_term: 'Mid-Term', end_term: 'End-Term', yearly: 'Yearly' };
+  const TYPE_HINTS = {
+    mid_term: 'Used for Mid-Term reports.',
+    end_term: 'Used for End-Term reports — one design covers Term I, II and III; the term is filled in automatically.',
+    yearly: 'Used for End-of-Year reports — fills each subject’s Term I–III averages.',
+  };
 
   // group submissions: term → type
   const grouped = {};
@@ -178,10 +195,26 @@ export default function HtReportsPanel({ token, onError }) {
     <div style={{ marginTop: 8 }}>
       {/* ── School report card template ── */}
       <div style={card}>
-        <h3 style={{ margin: '0 0 4px', fontSize: 16 }}>📋 School Report Card (End-Term)</h3>
-        <p style={{ margin: '0 0 12px', fontSize: 12.5, color: '#64748b' }}>
-          Upload the school's official report card — <strong>front and back</strong>. It becomes the End-Term format for every teacher in the school, filled automatically with CAT + EXAM marks.
+        <h3 style={{ margin: '0 0 4px', fontSize: 16 }}>📋 School Report Cards</h3>
+        <p style={{ margin: '0 0 10px', fontSize: 12.5, color: '#64748b' }}>
+          Upload the school's official card designs — <strong>one per report type</strong>. Each becomes that report's paper for every teacher in the school, filled automatically with marks.
         </p>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
+          {['end_term', 'yearly'].map((t) => (
+            <button
+              key={t} type="button" onClick={() => pickType(t)}
+              style={{
+                padding: '7px 14px', borderRadius: 20, cursor: 'pointer', fontWeight: 700, fontSize: 12.5,
+                border: `1.5px solid ${reportType === t ? '#4f46e5' : '#e2e8f0'}`,
+                background: reportType === t ? '#eef2ff' : '#fff',
+                color: reportType === t ? '#4338ca' : '#475569',
+              }}
+            >
+              {TYPE_META[t]} {templates?.[t] ? '· ✅' : '· not set'}
+            </button>
+          ))}
+        </div>
+        <p style={{ margin: '0 0 12px', fontSize: 12, color: '#64748b', fontStyle: 'italic' }}>{TYPE_HINTS[reportType]}</p>
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'flex-end', marginBottom: 10 }}>
           <div>
             <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#374151', marginBottom: 3 }}>Front page</label>
@@ -191,16 +224,8 @@ export default function HtReportsPanel({ token, onError }) {
             <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#374151', marginBottom: 3 }}>Back page</label>
             <input type="file" accept="image/*,.pdf" style={{ ...inp, fontSize: 12, width: 220 }} onChange={(e) => setBackFile(e.target.files?.[0] || null)} />
           </div>
-          <div>
-            <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#374151', marginBottom: 3 }}>This card is used for</label>
-            <select value={reportType} onChange={(e) => setReportType(e.target.value)} style={{ ...inp, fontSize: 12, width: 160 }}>
-              <option value="end_term">End-Term report</option>
-              <option value="mid_term">Mid-Term report</option>
-              <option value="yearly">End-of-Year report</option>
-            </select>
-          </div>
           <button type="button" className="premium-action-button premium-action-button--create" disabled={busy} onClick={uploadCard}>
-            {busy ? '⏳ Uploading…' : '⬆ Save school card'}
+            {busy ? '⏳ Uploading…' : `⬆ Save ${TYPE_NAMES[reportType]} card`}
           </button>
         </div>
         {saved && <p style={{ margin: '0 0 10px', fontSize: 12.5, color: '#166534', fontWeight: 600 }}>{saved}</p>}
