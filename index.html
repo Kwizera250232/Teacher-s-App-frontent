@@ -62,14 +62,17 @@
     </style>
     <script>
       // Keep the splash fully visible for at least ~2s (Meta-style), then fade out
-      // once the app has mounted. Hard cap 8s so it can never get stuck.
+      // once the app has mounted. On slow connections the splash MUST stay until
+      // React actually renders — hiding it on a timer leaves a white blank page.
       (function () {
         var splash = document.getElementById('splash-screen');
         var root = document.getElementById('root');
         var start = Date.now();
         var hiding = false;
+        var noticeShown = false;
         function hide() {
           if (hiding) return;
+          if (!root.children.length) { slowNotice(); return; }
           hiding = true;
           var wait = Math.max(0, 2000 - (Date.now() - start));
           setTimeout(function () {
@@ -77,6 +80,29 @@
             splash.style.opacity = '0';
             setTimeout(function () { splash.remove(); }, 500);
           }, wait);
+        }
+        // 8s passed and the app still hasn't mounted → slow network.
+        // Keep the splash, tell the user, offer a retry — never go white.
+        function slowNotice() {
+          if (noticeShown) return;
+          noticeShown = true;
+          var note = document.createElement('div');
+          note.id = 'splash-slow';
+          note.style.cssText = 'margin-top:18px;font-size:13px;opacity:.95;text-align:center;padding:0 30px;line-height:1.5';
+          note.innerHTML = 'Internet iratinda — birimo gufungura…<br><span style="font-size:11px;opacity:.75">Slow connection — still loading</span>';
+          splash.appendChild(note);
+          var mo2 = new MutationObserver(function () {
+            if (root.children.length) { mo2.disconnect(); hide(); }
+          });
+          mo2.observe(root, { childList: true });
+          setTimeout(function () {
+            if (root.children.length || !document.getElementById('splash-slow')) return;
+            var btn = document.createElement('button');
+            btn.textContent = 'Ongera ugerageze / Retry';
+            btn.style.cssText = 'margin-top:14px;border:none;border-radius:999px;padding:10px 24px;font-weight:800;font-size:14px;color:#4f46e5;background:#fff;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.2)';
+            btn.onclick = function () { location.reload(); };
+            splash.appendChild(btn);
+          }, 12000);
         }
         var mo = new MutationObserver(function () {
           if (root.children.length) { mo.disconnect(); hide(); }
