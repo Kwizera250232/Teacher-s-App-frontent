@@ -14,6 +14,9 @@ export default function TeacherEarningsCard({ token }) {
   const [open, setOpen] = useState(false);
   const [phone, setPhone] = useState('');
   const [amount, setAmount] = useState('');
+  const [accountName, setAccountName] = useState('');
+  const [secCode, setSecCode] = useState('');
+  const [confirming, setConfirming] = useState(false);
   const [withdrawing, setWithdrawing] = useState(false);
   const [msg, setMsg] = useState('');
   const [hidden, setHidden] = useState(() => localStorage.getItem('teacherEarningsHidden') === '1');
@@ -37,10 +40,14 @@ export default function TeacherEarningsCard({ token }) {
     if (canViewEarnings) load();
   }, [canViewEarnings]);
 
-  const withdraw = async () => {
+  const withdrawAmount = () => (amount.trim() ? Number(amount) : data?.available);
+
+  const review = () => {
     setMsg('');
     if (!phone.trim()) { setMsg('Enter your MTN number'); return; }
-    const amt = amount.trim() ? Number(amount) : data.available;
+    if (accountName.trim().length < 3) { setMsg('Enter the name of the MoMo account owner'); return; }
+    if (secCode.trim().length < 4) { setMsg('Enter your security code (at least 4 characters)'); return; }
+    const amt = withdrawAmount();
     if (!Number.isFinite(amt) || amt < data.withdraw_min) {
       setMsg(`Amount must be at least ${data.withdraw_min.toLocaleString()} RWF`);
       return;
@@ -49,11 +56,21 @@ export default function TeacherEarningsCard({ token }) {
       setMsg(`You can withdraw up to ${data.available.toLocaleString()} RWF`);
       return;
     }
+    setConfirming(true);
+  };
+
+  const withdraw = async () => {
+    setMsg('');
     setWithdrawing(true);
     try {
-      const r = await api.post('/teacher/withdraw', { phone: phone.trim(), amount: amt }, token);
+      const r = await api.post('/teacher/withdraw', {
+        phone: phone.trim(),
+        amount: withdrawAmount(),
+        accountName: accountName.trim(),
+        securityCode: secCode.trim(),
+      }, token);
       setMsg(`✓ ${r.message} (${r.amount?.toLocaleString()} RWF)`);
-      setAmount('');
+      setAmount(''); setSecCode(''); setConfirming(false);
       load();
     } catch (e) {
       setMsg(e.message);
@@ -161,6 +178,35 @@ export default function TeacherEarningsCard({ token }) {
       {open && (
         <div style={{ marginTop: 14, background: 'rgba(0,0,0,0.2)', borderRadius: 10, padding: 14 }}>
           {canWithdraw ? (
+            confirming ? (
+              <div>
+                <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 8 }}>⚠️ Confirm withdrawal — money goes to this MoMo:</div>
+                <div style={{ background: 'rgba(255,255,255,0.1)', borderRadius: 8, padding: '10px 12px', fontSize: 13, marginBottom: 10 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', padding: '3px 0' }}>
+                    <span style={{ opacity: 0.8 }}>Amount</span>
+                    <b>{withdrawAmount()?.toLocaleString()} RWF</b>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', padding: '3px 0' }}>
+                    <span style={{ opacity: 0.8 }}>To number</span>
+                    <b>{phone.trim()}</b>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', padding: '3px 0' }}>
+                    <span style={{ opacity: 0.8 }}>Account name</span>
+                    <b>{accountName.trim()}</b>
+                  </div>
+                </div>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <button onClick={withdraw} disabled={withdrawing}
+                    style={{ flex: 1, padding: '10px 18px', borderRadius: 8, border: 'none', background: '#ffcc00', fontWeight: 800, cursor: withdrawing ? 'not-allowed' : 'pointer', color: '#1e1e1e' }}>
+                    {withdrawing ? 'Sending…' : '✓ Confirm withdraw'}
+                  </button>
+                  <button onClick={() => { setConfirming(false); setMsg(''); }} disabled={withdrawing}
+                    style={{ padding: '10px 16px', borderRadius: 8, border: 'none', background: 'rgba(255,255,255,0.15)', fontWeight: 700, cursor: 'pointer', color: '#fff' }}>
+                    Back
+                  </button>
+                </div>
+              </div>
+            ) : (
             <>
               <label style={{ display: 'block', fontSize: 12, fontWeight: 600, marginBottom: 6, opacity: 0.9 }}>
                 Withdraw all {data.available.toLocaleString()} RWF, or enter an amount (min {data.withdraw_min.toLocaleString()} RWF)
@@ -177,12 +223,25 @@ export default function TeacherEarningsCard({ token }) {
                   onChange={e => setPhone(e.target.value)}
                   style={{ flex: '2 1 160px', padding: '10px 12px', borderRadius: 8, border: 'none', fontSize: 14, color: '#111' }}
                 />
-                <button onClick={withdraw} disabled={withdrawing}
+              </div>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
+                <input
+                  type="text" placeholder="Name on MoMo account" value={accountName}
+                  onChange={e => setAccountName(e.target.value)}
+                  style={{ flex: '2 1 160px', padding: '10px 12px', borderRadius: 8, border: 'none', fontSize: 14, color: '#111' }}
+                />
+                <input
+                  type="password" placeholder="Your security code" value={secCode}
+                  onChange={e => setSecCode(e.target.value)}
+                  style={{ flex: '1 1 120px', padding: '10px 12px', borderRadius: 8, border: 'none', fontSize: 14, color: '#111' }}
+                />
+                <button onClick={review} disabled={withdrawing}
                   style={{ padding: '10px 18px', borderRadius: 8, border: 'none', background: '#ffcc00', fontWeight: 800, cursor: withdrawing ? 'not-allowed' : 'pointer', color: '#1e1e1e' }}>
-                  {withdrawing ? 'Sending…' : 'Send'}
+                  Review
                 </button>
               </div>
             </>
+            )
           ) : (
             <p style={{ margin: 0, fontSize: 13, opacity: 0.85 }}>
               Keep going! You need {Math.max(0, data.withdraw_min - data.available).toLocaleString()} RWF more to withdraw.
@@ -198,7 +257,7 @@ export default function TeacherEarningsCard({ token }) {
                   <div style={{ fontWeight: 700, marginBottom: 4, opacity: 0.9 }}>Withdrawals</div>
                   {data.withdrawals.map(w => (
                     <div key={w.id} style={{ display: 'flex', gap: 8, opacity: 0.85, padding: '2px 0' }}>
-                      <span style={{ flex: 1 }}>{w.amount.toLocaleString()} RWF → {w.phone}</span>
+                      <span style={{ flex: 1 }}>{w.amount.toLocaleString()} RWF → {w.phone}{w.account_name ? ` (${w.account_name})` : ''}</span>
                       <span>{w.status}</span>
                     </div>
                   ))}
