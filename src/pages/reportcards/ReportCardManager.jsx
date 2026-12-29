@@ -22,7 +22,7 @@ export default function ReportCardManager() {
   const loadStats = () => {
     reportCardsApi.dashboard(token).then(setStats).catch((e) => setError(e.message));
   };
-  useEffect(loadStats, [token]);
+  useEffect(() => { loadStats(); }, [token]);
 
   const tabs = useMemo(() => ([
     { id: 'dashboard', label: 'Dashboard' },

@@ -16,7 +16,7 @@ export default function PeriodsPanel({ token }) {
   const [busy, setBusy] = useState(false);
 
   const load = () => reportCardsApi.periods(token).then((d) => setPeriods(d.periods || [])).catch((e) => setError(e.message));
-  useEffect(load, [token]);
+  useEffect(() => { load(); }, [token]);
 
   const save = async () => {
     if (!form.name || !form.academic_year) return setError('Name and academic year are required.');
