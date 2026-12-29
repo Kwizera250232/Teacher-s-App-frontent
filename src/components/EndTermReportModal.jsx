@@ -285,7 +285,7 @@ export default function EndTermReportModal({ classId, token, student, onClose, o
                 {busy ? '⏳ …' : '👁 Preview report'}
               </button>
               <button type="button" className="btn btn-outline" disabled={busy || termLocked} onClick={() => buildFolder(false)}>
-                📁 Class folder (all .doc)
+                📁 Class folder (all .docx)
               </button>
               <button type="button" className="btn btn-outline" disabled={busy || termLocked} onClick={() => buildFolder(true)} style={{ borderColor: '#075e54', color: '#075e54', fontWeight: 700 }}>
                 📤 Send reports to HT

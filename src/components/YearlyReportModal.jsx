@@ -155,7 +155,7 @@ export default function YearlyReportModal({ classId, token, student, onClose, on
                 {busy ? '⏳ …' : `👁 Preview — ${student.studentName || 'student'}`}
               </button>
               <button type="button" className="btn btn-outline" disabled={busy || locked || !sheets.length} onClick={() => buildFolder(false)}>
-                📁 Class folder (all .doc)
+                📁 Class folder (all .docx)
               </button>
               <button
                 type="button" className="btn btn-outline" disabled={busy || locked || !sheets.length}
