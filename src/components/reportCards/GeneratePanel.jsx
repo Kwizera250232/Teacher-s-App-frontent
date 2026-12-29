@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { reportCardsApi, downloadReportFile, viewReportFile } from '../../api/reportCards';
+import { reportCardsApi, downloadReportFile, viewReportFile, previewReportCard } from '../../api/reportCards';
 
 /** Select period, watch each teacher/class completion, then generate. */
-export default function GeneratePanel({ token, onDone }) {
+export default function GeneratePanel({ token, isAdmin, onDone }) {
   const [periods, setPeriods] = useState([]);
   const [classes, setClasses] = useState([]);
+  const [templates, setTemplates] = useState([]);
   const [periodId, setPeriodId] = useState('');
   const [classSel, setClassSel] = useState(new Set());
   const [completion, setCompletion] = useState(null);
@@ -17,10 +18,11 @@ export default function GeneratePanel({ token, onDone }) {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    Promise.all([reportCardsApi.periods(token), reportCardsApi.classes(token)])
-      .then(([p, c]) => {
+    Promise.all([reportCardsApi.periods(token), reportCardsApi.classes(token), reportCardsApi.templates(token)])
+      .then(([p, c, t]) => {
         setPeriods((p.periods || []).filter((x) => x.is_active));
         setClasses(c.classes || []);
+        setTemplates(t.templates || []);
       }).catch((e) => setError(e.message));
   }, [token]);
 
@@ -33,6 +35,12 @@ export default function GeneratePanel({ token, onDone }) {
   useEffect(() => { loadCompletion(); setOpenClass(null); }, [periodId, token]);
 
   const period = useMemo(() => periods.find((p) => String(p.id) === String(periodId)), [periods, periodId]);
+
+  // does the school have an active card uploaded for this period's type?
+  const hasCard = useMemo(
+    () => !period || templates.some((t) => t.is_active && t.report_type === period.report_type),
+    [templates, period]
+  );
 
   // merge completion into the class list (classes without a row still show)
   const tableRows = useMemo(() => {
@@ -93,6 +101,15 @@ export default function GeneratePanel({ token, onDone }) {
           </select>
         )}
       </div>
+
+      {period && !hasCard && (
+        <div className="rc-warnbox">
+          No {period.report_type.replace('_', ' ')} report card has been uploaded yet.{' '}
+          {isAdmin
+            ? <>Upload the school's card in <b>Templates</b> first — reports are generated inside that document.</>
+            : <>Ask your head teacher to add the report card in <b>Report Cards → Templates</b> — until then, preview and generation cannot produce the school's card.</>}
+        </div>
+      )}
 
       <div className="rc-card">
         <h3>2. Classes &amp; completion{period ? ` — ${period.name}` : ''}</h3>
@@ -251,6 +268,10 @@ function ClassStudentsView({ token, classId, periodId, className, roster, studen
                     {r?.has_pdf && <button type="button" className="rc-btn sm" onClick={() => viewReportFile(r.id, token).catch((e) => alert(e.message))}>View</button>}{' '}
                     {r?.has_docx && <button type="button" className="rc-btn sm ghost" onClick={() => download(`/report-cards/reports/${r.id}/download?format=docx`, `${s.name}-report.docx`)}>docx</button>}{' '}
                     {r?.has_pdf && <button type="button" className="rc-btn sm ghost" onClick={() => download(`/report-cards/reports/${r.id}/download?format=pdf`, `${s.name}-report.pdf`)}>pdf</button>}
+                    {!r && <button type="button" className="rc-btn sm ghost"
+                      onClick={() => previewReportCard({ class_id: classId, student_id: s.id, period_id: periodId }, token).catch((e) => alert(e.message))}>
+                      Preview
+                    </button>}
                   </td>
                 </tr>
               );

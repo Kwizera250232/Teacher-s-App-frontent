@@ -81,6 +81,28 @@ export async function downloadReportFile(path, filename, token) {
   setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
 
+/** Preview the school's real card for a student (POST → docx download). */
+export async function previewReportCard({ class_id, student_id, period_id }, token) {
+  const res = await fetch(`${API_BASE}/report-cards/preview`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ class_id, student_id, period_id }),
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data.error || `Preview failed (${res.status})`);
+  }
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'report-card-preview.docx';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
 /** Open a report file in a new tab (PDF previews inline in the browser). */
 export async function viewReportFile(reportId, token) {
   const res = await fetch(`${API_BASE}/report-cards/reports/${reportId}/download?format=pdf`, {

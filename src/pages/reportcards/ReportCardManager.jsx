@@ -79,7 +79,7 @@ export default function ReportCardManager() {
       {tab === 'templates' && <TemplateManager token={token} isAdmin={isAdmin} />}
 
       {tab === 'periods' && isAdmin && <PeriodsPanel token={token} />}
-      {tab === 'generate' && <GeneratePanel token={token} onDone={() => { setTab('jobs'); loadStats(); }} />}
+      {tab === 'generate' && <GeneratePanel token={token} isAdmin={isAdmin} onDone={() => { setTab('jobs'); loadStats(); }} />}
       {tab === 'jobs' && <JobsPanel token={token} isAdmin={isAdmin} onChanged={loadStats} />}
     </div>
   );
