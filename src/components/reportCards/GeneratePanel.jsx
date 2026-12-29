@@ -73,20 +73,28 @@ export default function GeneratePanel({ token, onDone }) {
 
       <div className="rc-card">
         <h3>2. Classes</h3>
-        {!classes.length ? <div className="rc-muted">No classes found.</div> : (
+        {!classes.length ? <div className="rc-muted">No classes found.</div> : (<>
           <div className="rc-grid">
-            {classes.map((c) => (
-              <div key={c.id} className="rc-map-row" style={{ cursor: 'pointer' }} onClick={() => toggleClass(c.id)}>
+            {classes.map((c) => {
+              const empty = !(c.student_count > 0);
+              return (
+              <div key={c.id} className="rc-map-row" style={{ cursor: 'pointer', opacity: empty ? 0.55 : 1 }} onClick={() => toggleClass(c.id)}>
                 <input type="checkbox" checked={classSel.has(c.id)} readOnly />
-                <div className="name">{c.name} <div className="ctx">{c.student_count ?? c.n ?? ''} students</div></div>
+                <div className="name">{c.name}
+                  <div className="ctx">{c.teacher_name || '—'} · {c.student_count ?? 0} students{empty ? ' (empty)' : ''}</div>
+                </div>
                 <button type="button" className="rc-btn sm ghost"
                   onClick={(e) => { e.stopPropagation(); loadRoster(c.id); setClassSel(new Set([c.id])); }}>
                   Students
                 </button>
               </div>
-            ))}
+              );
+            })}
           </div>
-        )}
+          <p className="rc-muted" style={{ marginTop: 8 }}>
+            Classes shown are those assigned to teachers in your school; teachers see only their own classes.
+          </p>
+        </>)}
       </div>
 
       {roster.length > 0 && (
