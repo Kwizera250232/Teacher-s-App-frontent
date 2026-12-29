@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { API_BASE } from '../api';
+import { previewReportCard } from '../api/reportCards';
 
 const TERMS = ['I', 'II', 'III'];
 const inp = { width: '100%', padding: '9px 11px', borderRadius: 8, border: '1.5px solid #e2e8f0', fontSize: 14, boxSizing: 'border-box' };
@@ -53,13 +54,17 @@ export default function EndTermReportModal({ classId, token, student, onClose, o
     let alive = true;
     (async () => {
       try {
-        const res = await fetch(`${API_BASE}/catmarks/${classId}/endterm-report/prefill`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
+        const [res, tplRes] = await Promise.all([
+          fetch(`${API_BASE}/catmarks/${classId}/endterm-report/prefill`, {
+            headers: { Authorization: `Bearer ${token}` },
+          }),
+          fetch(`${API_BASE}/report-cards/templates`, { headers: { Authorization: `Bearer ${token}` } }),
+        ]);
         const d = await res.json();
         if (!res.ok) throw new Error(d.error || 'Failed to load');
+        const tplData = await tplRes.json().catch(() => ({}));
         if (!alive) return;
-        setHasTemplate(Boolean(d.has_template));
+        setHasTemplate((tplData.templates || []).some((t) => t.is_active && t.report_type === 'end_term'));
         setLockedTerms(d.locked_terms || []);
         setRoster(d.roster || []);
         const term = d.term || 'I';
@@ -106,25 +111,19 @@ export default function EndTermReportModal({ classId, token, student, onClose, o
     }
   };
 
-  const postReport = async (extra) => {
-    const res = await fetch(`${API_BASE}/catmarks/${classId}/endterm-report`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ student_id: student.studentId, teacher_comment: comment, ...form, ...extra }),
-    });
-    if (!res.ok) {
-      const d = await res.json().catch(() => ({}));
-      throw new Error(d.error || `Failed (${res.status})`);
-    }
-    return res;
-  };
+  // Preview + download render the HEAD TEACHER's uploaded card (Report Cards system)
+  const previewParams = () => ({
+    class_id: classId, student_id: student.studentId,
+    report_type: 'end_term', term: form.term, academic_year: form.academic_year,
+    teacher_comment: comment,
+  });
 
   const showPreview = async () => {
     if (filledCount) await saveExamMarks();
     setBusy(true);
     try {
-      const res = await postReport({ preview: true });
-      setPreviewHtml(await res.text());
+      const { url } = await previewReportCard(previewParams(), token, { as: 'pdf' });
+      setPreviewHtml(url);
     } catch (e) {
       onError?.(e.message || 'Could not generate the report.');
     } finally {
@@ -136,14 +135,9 @@ export default function EndTermReportModal({ classId, token, student, onClose, o
     setBusy(true);
     try {
       if (filledCount) await saveExamMarks();
-      const res = await postReport({});
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `EndTerm-${form.term}-Report-${(student.studentName || 'student').replace(/[^\w]+/g, '-')}.doc`;
-      document.body.appendChild(a); a.click(); a.remove();
-      URL.revokeObjectURL(url);
+      await previewReportCard(previewParams(), token, {
+        download: `EndTerm-${form.term}-Report-${(student.studentName || 'student').replace(/[^\w]+/g, '-')}.docx`,
+      });
     } catch (e) {
       onError?.(e.message || 'Could not download the report.');
     } finally {
@@ -183,8 +177,8 @@ export default function EndTermReportModal({ classId, token, student, onClose, o
         </p>
         <p style={{ margin: '0 0 14px', fontSize: 12, fontWeight: 600, color: hasTemplate ? '#166534' : '#92400e' }}>
           {hasTemplate
-            ? '🏫 Using the school report card uploaded by the Head Teacher'
-            : '⚠️ No school card uploaded yet — using the standard UClass End-Term format'}
+            ? '🏫 Preview and download use the report card uploaded by the Head Teacher'
+            : '⚠️ No End-Term card uploaded yet — ask your Head Teacher to add it in Report Cards → Templates'}
         </p>
         {termLocked && (
           <p style={{ margin: '0 0 14px', fontSize: 13, fontWeight: 600, color: '#991b1b' }}>
@@ -195,7 +189,7 @@ export default function EndTermReportModal({ classId, token, student, onClose, o
         {loading ? <p style={{ color: '#64748b' }}>Loading…</p> : previewHtml ? (
           <>
             <div style={{ border: '1px solid #e2e8f0', borderRadius: 10, overflow: 'hidden', background: '#f8fafc' }}>
-              <iframe title="End-term report preview" srcDoc={previewHtml} style={{ width: '100%', height: '62vh', border: 'none', background: '#fff' }} />
+              <iframe title="End-term report preview" src={previewHtml} style={{ width: '100%', height: '62vh', border: 'none', background: '#fff' }} />
             </div>
             <div style={{ display: 'flex', gap: 10, justifyContent: 'space-between', marginTop: 14, flexWrap: 'wrap' }}>
               <button type="button" className="btn btn-secondary" onClick={() => setPreviewHtml(null)}>← Back to exam marks</button>
@@ -211,9 +205,6 @@ export default function EndTermReportModal({ classId, token, student, onClose, o
                 <select style={inp} value={form.term} onChange={(e) => setForm((f) => ({ ...f, term: e.target.value }))}>
                   {TERMS.map((t) => <option key={t} value={t}>Term {t}</option>)}
                 </select>
-              </div>
-              <div><label style={lbl}>Academic year</label>
-                <input style={inp} value={form.academic_year} onChange={(e) => setForm((f) => ({ ...f, academic_year: e.target.value }))} placeholder="2025-2026" />
               </div>
               <div><label style={lbl}>EXAM out of</label>
                 <input style={inp} type="number" min="1" max="1000" value={examTotal} onChange={(e) => setExamTotal(Number(e.target.value) || 100)} />

@@ -24,6 +24,10 @@ export const reportCardsApi = {
   // per-class report completion for a period
   completion: (periodId, token) => api.get(`${BASE}/completion${periodId ? `?period_id=${periodId}` : ''}`, token),
 
+  // school report details (HT sets once — school name, district, year, logo)
+  schoolDetails: (token) => api.get(`${BASE}/school-details`, token),
+  saveSchoolDetails: (body, token) => api.put(`${BASE}/school-details`, body, token),
+
 
   // periods
   periods: (token) => api.get(`${BASE}/periods`, token),
@@ -81,12 +85,12 @@ export async function downloadReportFile(path, filename, token) {
   setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
 
-/** Preview the school's real card for a student (POST → docx download). */
-export async function previewReportCard({ class_id, student_id, period_id }, token) {
-  const res = await fetch(`${API_BASE}/report-cards/preview`, {
+/** Preview the school's real card for a student (POST → docx download or {url} for pdf). */
+export async function previewReportCard(params, token, { as = 'docx', download = 'report-card-preview.docx' } = {}) {
+  const res = await fetch(`${API_BASE}/report-cards/preview${as === 'pdf' ? '?format=pdf' : ''}`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ class_id, student_id, period_id }),
+    body: JSON.stringify(params),
   });
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
@@ -94,13 +98,15 @@ export async function previewReportCard({ class_id, student_id, period_id }, tok
   }
   const blob = await res.blob();
   const url = URL.createObjectURL(blob);
+  if (as === 'pdf') return { url };
   const a = document.createElement('a');
   a.href = url;
-  a.download = 'report-card-preview.docx';
+  a.download = download;
   document.body.appendChild(a);
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
+  return { url };
 }
 
 /** Open a report file in a new tab (PDF previews inline in the browser). */
