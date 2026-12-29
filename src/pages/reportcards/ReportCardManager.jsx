@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { reportCardsApi } from '../../api/reportCards';
 import TemplateManager from '../../components/reportCards/TemplateManager';
-import GradingConfig from '../../components/reportCards/GradingConfig';
 import PeriodsPanel from '../../components/reportCards/PeriodsPanel';
 import GeneratePanel from '../../components/reportCards/GeneratePanel';
 import JobsPanel from '../../components/reportCards/JobsPanel';
@@ -27,7 +26,7 @@ export default function ReportCardManager() {
   const tabs = useMemo(() => ([
     { id: 'dashboard', label: 'Dashboard' },
     { id: 'templates', label: 'Templates' },
-    ...(isAdmin ? [{ id: 'grading', label: 'Grading' }, { id: 'periods', label: 'Periods' }] : []),
+    ...(isAdmin ? [{ id: 'periods', label: 'Periods' }] : []),
     { id: 'generate', label: 'Generate' },
     { id: 'jobs', label: 'Reports & Jobs' },
   ]), [isAdmin]);
@@ -69,7 +68,7 @@ export default function ReportCardManager() {
               1. Head teacher uploads the school's own Word (.docx) report card in <b>Templates</b> — one per report type
               (Mid-Term / End-of-Term / Annual).<br />
               2. Check the auto-detected <b>field mappings</b> and confirm them.<br />
-              3. Configure <b>Grading</b> and <b>Periods</b> (academic year + term).<br />
+              3. Create a <b>Period</b> (academic year + term).<br />
               4. Teachers add remarks/attendance, then <b>Generate</b> reports for a class or the whole school.<br />
               5. Review flagged reports, approve, then <b>publish</b> — students & parents can then download them.
             </div>
@@ -78,7 +77,6 @@ export default function ReportCardManager() {
       )}
 
       {tab === 'templates' && <TemplateManager token={token} isAdmin={isAdmin} />}
-      {tab === 'grading' && isAdmin && <GradingConfig token={token} />}
 
       {tab === 'periods' && isAdmin && <PeriodsPanel token={token} />}
       {tab === 'generate' && <GeneratePanel token={token} onDone={() => { setTab('jobs'); loadStats(); }} />}

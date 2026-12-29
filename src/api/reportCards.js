@@ -21,10 +21,8 @@ export const reportCardsApi = {
   mappings: (id, versionId, token) => api.get(`${BASE}/templates/${id}/mappings${versionId ? `?version_id=${versionId}` : ''}`, token),
   saveMappings: (id, versionId, mappings, token) => api.put(`${BASE}/templates/${id}/mappings?version_id=${versionId}`, { version_id: versionId, mappings }, token),
 
-  // grading config
-  gradingConfig: (token) => api.get(`${BASE}/grading-config`, token),
-  saveGradingConfig: (config, token) => api.put(`${BASE}/grading-config`, { config }, token),
-
+  // per-class report completion for a period
+  completion: (periodId, token) => api.get(`${BASE}/completion${periodId ? `?period_id=${periodId}` : ''}`, token),
 
 
   // periods

@@ -97,9 +97,12 @@ export default function TemplateManager({ token, isAdmin }) {
     } catch (e) { setError(e.message); }
   };
 
-  const downloadVersion = async (t, v) => {
+  const downloadVersion = async (t, v, part) => {
     try {
-      await downloadReportFile(`/report-cards/templates/${t.id}/versions/${v.id}/download`, v.file_name || `template-v${v.version}.docx`, token);
+      const q = part ? `?part=${part}` : '';
+      const names = String(v.file_name || `template-v${v.version}.docx`).split(' + ');
+      const fname = part === 'back' && names[1] ? names[1] : names[0];
+      await downloadReportFile(`/report-cards/templates/${t.id}/versions/${v.id}/download${q}`, fname, token);
     } catch (e) { setError(e.message); }
   };
 
@@ -205,7 +208,8 @@ export default function TemplateManager({ token, isAdmin }) {
                   <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                     {!v.is_active && isAdmin && <button type="button" className="rc-btn sm" onClick={() => activate(detail.template.id, v.id)}>Activate</button>}{' '}
                     <button type="button" className="rc-btn sm ghost" onClick={() => setMapping({ templateId: detail.template.id, versionId: v.id, name: `${detail.template.name} v${v.version}` })}>Map</button>{' '}
-                    <button type="button" className="rc-btn sm ghost" onClick={() => downloadVersion(detail.template, v)}>Download</button>{' '}
+                    <button type="button" className="rc-btn sm ghost" onClick={() => downloadVersion(detail.template, v)}>{v.has_back ? 'Front' : 'Download'}</button>{' '}
+                    {v.has_back && <button type="button" className="rc-btn sm ghost" onClick={() => downloadVersion(detail.template, v, 'back')}>Back</button>}{' '}
                     {isAdmin && <button type="button" className="rc-btn sm ghost" onClick={() => reanalyze(detail.template, v)}>Re-analyse</button>}
                   </td>
                 </tr>
