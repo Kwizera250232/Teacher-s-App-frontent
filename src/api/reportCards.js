@@ -29,6 +29,9 @@ export const reportCardsApi = {
   saveSchoolDetails: (body, token) => api.put(`${BASE}/school-details`, body, token),
 
 
+  // subjects printed on the active uploaded card + the student's marks for them
+  cardSubjects: (params, token) => api.get(`${BASE}/card-subjects?${new URLSearchParams(params)}`, token),
+
   // periods
   periods: (token) => api.get(`${BASE}/periods`, token),
   savePeriod: (body, token) => api.post(`${BASE}/periods`, body, token),

@@ -1,29 +1,18 @@
 import { useEffect, useState } from 'react';
 import { API_BASE } from '../api';
-import { previewReportCard } from '../api/reportCards';
+import { previewReportCard, reportCardsApi } from '../api/reportCards';
 
 const TERMS = ['I', 'II', 'III'];
 const inp = { width: '100%', padding: '9px 11px', borderRadius: 8, border: '1.5px solid #e2e8f0', fontSize: 14, boxSizing: 'border-box' };
 const lbl = { display: 'block', fontSize: 12, fontWeight: 600, color: '#374151', marginBottom: 4 };
 
-const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
-const canon = (s) => {
-  const k = norm(s);
-  if (k === 'ssr' || k === 'sst' || k === 'srs' || k.startsWith('socialandreligious')) return 'srs';
-  if (k === 'set' || k.startsWith('scienceandelementary')) return 'set';
-  if (k.startsWith('physicaleducation') || k === 'pheducation' || k === 'pes') return 'physicaleducation';
-  return k.replace(/s$/, '');
-};
-const displaySubj = (s) => ({ srs: 'SRS', set: 'SET', physicaleducation: 'Physical Education' }[canon(s)] || s);
-
 export default function MidTermReportModal({ classId, token, student, onClose, onError }) {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [scores, setScores] = useState([]);
-  const [form, setForm] = useState({ academic_year: '', term: 'I', subjects: [] });
+  const [card, setCard] = useState(null); // {template, subjects, has_sheet} read from the uploaded card
+  const [form, setForm] = useState({ academic_year: '', term: '' });
   const [comment, setComment] = useState('');
   const [previewHtml, setPreviewHtml] = useState(null);
-  const [hasTemplate, setHasTemplate] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [lockedTerms, setLockedTerms] = useState([]);
 
@@ -31,30 +20,34 @@ export default function MidTermReportModal({ classId, token, student, onClose, o
     let alive = true;
     (async () => {
       try {
-        const [res, tplRes] = await Promise.all([
-          fetch(`${API_BASE}/catmarks/${classId}/midterm-report/prefill?student_id=${student.studentId}`, {
-            headers: { Authorization: `Bearer ${token}` },
-          }),
-          fetch(`${API_BASE}/report-cards/templates`, { headers: { Authorization: `Bearer ${token}` } }),
-        ]);
+        const res = await fetch(`${API_BASE}/catmarks/${classId}/midterm-report/prefill?student_id=${student.studentId}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
         const d = await res.json();
         if (!res.ok) throw new Error(d.error || 'Failed to load');
-        const tplData = await tplRes.json().catch(() => ({}));
         if (!alive) return;
-        setHasTemplate((tplData.templates || []).some((t) => t.is_active && t.report_type === 'mid_term'));
         setLockedTerms(d.locked_terms || []);
-        setScores(d.scores || []);
-        setForm({ academic_year: d.academic_year || '', term: d.term || 'I', subjects: d.subjects || [] });
+        setForm({ academic_year: d.academic_year || '', term: d.term || 'I' });
       } catch (e) {
         onError?.(e.message);
-      } finally {
         if (alive) setLoading(false);
       }
     })();
     return () => { alive = false; };
-  }, [classId, student.studentId, token]);
+  }, [classId, student.studentId, token]); // eslint-disable-line
 
-  const scoreFor = (name) => scores.find((s) => canon(s.name) === canon(name))?.score;
+  useEffect(() => {
+    if (!form.term) return undefined;
+    let alive = true;
+    reportCardsApi.cardSubjects({ class_id: classId, student_id: student.studentId, report_type: 'mid_term', term: form.term }, token)
+      .then((d) => { if (alive) setCard(d); })
+      .catch((e) => { if (alive) { setCard(null); onError?.(e.message); } })
+      .finally(() => { if (alive) setLoading(false); });
+    return () => { alive = false; };
+  }, [classId, student.studentId, token, form.term]); // eslint-disable-line
+
+  const subjects = card?.subjects || [];
+  const ready = Boolean(card?.template && card.has_sheet);
   const termLocked = lockedTerms.some((l) => l.report_type === 'mid_term' && String(l.term || '') === String(form.term || ''));
 
   // Preview + download render the HEAD TEACHER's uploaded card (Report Cards system)
@@ -118,11 +111,16 @@ export default function MidTermReportModal({ classId, token, student, onClose, o
         <p style={{ margin: '0 0 6px', fontSize: 13, color: '#64748b' }}>
           For <strong>{student.studentName}</strong> — marks come from the Marks tab automatically.
         </p>
-        <p style={{ margin: '0 0 14px', fontSize: 12, fontWeight: 600, color: hasTemplate ? '#166534' : '#92400e' }}>
-          {hasTemplate
-            ? '🏫 Preview and download use the report card uploaded by the Head Teacher'
+        <p style={{ margin: '0 0 14px', fontSize: 12, fontWeight: 600, color: card?.template ? '#166534' : '#92400e' }}>
+          {loading ? '' : card?.template
+            ? `🏫 Head Teacher's report card: ${card.template.name}`
             : '⚠️ No Mid-Term card uploaded yet — ask your Head Teacher to add it in Report Cards → Templates'}
         </p>
+        {card && !card.has_sheet && (
+          <p style={{ margin: '0 0 14px', fontSize: 13, fontWeight: 600, color: '#92400e' }}>
+            ⚠️ Term {form.term} has no marks sheet yet — create it in the Marks tab first.
+          </p>
+        )}
         {termLocked && (
           <p style={{ margin: '0 0 14px', fontSize: 13, fontWeight: 600, color: '#991b1b' }}>
             🔒 Term {form.term} Mid-Term reports were approved by the Head Teacher — locked.
@@ -164,25 +162,22 @@ export default function MidTermReportModal({ classId, token, student, onClose, o
             </div>
 
             <div>
-              <label style={lbl}>Subjects on the report ({form.subjects.length}) — set by the Head Teacher's uploaded card</label>
+              <label style={lbl}>Subjects on the uploaded report card ({subjects.length})</label>
               <div style={{ border: '1px solid #e2e8f0', borderRadius: 10, overflow: 'hidden' }}>
-                {form.subjects.map((s, i) => {
-                  const sc = scoreFor(s);
-                  return (
+                {subjects.map((s, i) => (
                     <div
-                      key={`${s}-${i}`}
+                      key={`${s.label}-${i}`}
                       style={{
                         display: 'flex', alignItems: 'center', gap: 8, padding: '6px 10px',
                         borderTop: i ? '1px solid #f1f5f9' : 'none', fontSize: 13,
                       }}
                     >
                       <span style={{ color: '#94a3b8', width: 20 }}>{i + 1}.</span>
-                      <span style={{ flex: 1, fontWeight: 600 }}>{displaySubj(s)}</span>
-                      <span style={{ color: sc == null ? '#cbd5e1' : '#166534', fontWeight: 600, minWidth: 54, textAlign: 'right' }}>{sc == null ? 'no marks' : `${sc}/100`}</span>
+                      <span style={{ flex: 1, fontWeight: 600 }}>{s.label}</span>
+                      <span style={{ color: s.cat ? '#166534' : '#cbd5e1', fontWeight: 600, minWidth: 54, textAlign: 'right' }}>{s.cat ? `${s.cat.raw}/${s.cat.out_of}` : 'no marks'}</span>
                     </div>
-                  );
-                })}
-                {!form.subjects.length && <p style={{ margin: 0, padding: 12, fontSize: 13, color: '#94a3b8' }}>No subjects yet — record marks in the Marks tab.</p>}
+                ))}
+                {!subjects.length && <p style={{ margin: 0, padding: 12, fontSize: 13, color: '#94a3b8' }}>The subjects appear here once the Head Teacher uploads the report card.</p>}
               </div>
             </div>
 
@@ -199,11 +194,11 @@ export default function MidTermReportModal({ classId, token, student, onClose, o
 
             <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', marginTop: 16, flexWrap: 'wrap' }}>
               <button type="button" className="btn btn-secondary" onClick={onClose}>Cancel</button>
-              <button type="button" className="btn btn-primary" disabled={busy || !form.subjects.length} onClick={showPreview}>
+              <button type="button" className="btn btn-primary" disabled={busy || !ready} onClick={showPreview}>
                 {busy ? '⏳ Generating…' : '👁 Preview report'}
               </button>
               <button
-                type="button" className="btn btn-outline" disabled={busy || termLocked || !form.subjects.length} onClick={sendToHT}
+                type="button" className="btn btn-outline" disabled={busy || termLocked || !ready} onClick={sendToHT}
                 title="Build every student's report card and file the folder in the Head Teacher's Reports inbox"
                 style={{ borderColor: '#075e54', color: '#075e54', fontWeight: 700 }}
               >

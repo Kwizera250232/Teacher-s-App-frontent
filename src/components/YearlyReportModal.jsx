@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { API_BASE } from '../api';
-import { previewReportCard } from '../api/reportCards';
+import { previewReportCard, reportCardsApi } from '../api/reportCards';
 
 const inp = { width: '100%', padding: '9px 11px', borderRadius: 8, border: '1.5px solid #e2e8f0', fontSize: 14, boxSizing: 'border-box' };
 const lbl = { display: 'block', fontSize: 12, fontWeight: 600, color: '#374151', marginBottom: 4 };
@@ -11,7 +11,7 @@ export default function YearlyReportModal({ classId, token, student, onClose, on
   const [previewHtml, setPreviewHtml] = useState(null);
   const [submitted, setSubmitted] = useState(false);
   const [folderUrl, setFolderUrl] = useState('');
-  const [hasTemplate, setHasTemplate] = useState(false);
+  const [card, setCard] = useState(null); // {template, subjects}
   const [sheets, setSheets] = useState([]);
   const [locked, setLocked] = useState(false);
   const [comment, setComment] = useState('');
@@ -20,17 +20,16 @@ export default function YearlyReportModal({ classId, token, student, onClose, on
     let alive = true;
     (async () => {
       try {
-        const [res, tplRes] = await Promise.all([
+        const [res, cardData] = await Promise.all([
           fetch(`${API_BASE}/catmarks/${classId}/yearly-report/prefill`, {
             headers: { Authorization: `Bearer ${token}` },
           }),
-          fetch(`${API_BASE}/report-cards/templates`, { headers: { Authorization: `Bearer ${token}` } }),
+          reportCardsApi.cardSubjects({ class_id: classId, student_id: student.studentId, report_type: 'yearly' }, token),
         ]);
         const d = await res.json();
         if (!res.ok) throw new Error(d.error || 'Failed to load');
-        const tplData = await tplRes.json().catch(() => ({}));
         if (!alive) return;
-        setHasTemplate((tplData.templates || []).some((t) => t.is_active && t.report_type === 'yearly'));
+        setCard(cardData);
         setSheets(d.sheets || []);
         setLocked((d.locked_terms || []).some((l) => l.report_type === 'yearly'));
       } catch (e) {
@@ -111,9 +110,9 @@ export default function YearlyReportModal({ classId, token, student, onClose, on
         <p style={{ margin: '0 0 6px', fontSize: 13, color: '#64748b' }}>
           Combines <strong>every term</strong> automatically — no marks to enter. Just generate.
         </p>
-        <p style={{ margin: '0 0 14px', fontSize: 12, fontWeight: 600, color: hasTemplate ? '#166534' : '#92400e' }}>
-          {hasTemplate
-            ? '🏫 Using the school report card uploaded by the Head Teacher'
+        <p style={{ margin: '0 0 14px', fontSize: 12, fontWeight: 600, color: card?.template ? '#166534' : '#92400e' }}>
+          {loading ? '' : card?.template
+            ? `🏫 Head Teacher's report card: ${card.template.name}`
             : '⚠️ No yearly report card uploaded yet — ask your Head Teacher to add it in Report Cards → Templates'}
         </p>
 
@@ -139,6 +138,17 @@ export default function YearlyReportModal({ classId, token, student, onClose, on
               )}
             </div>
 
+            {card?.subjects?.length > 0 && (
+              <div style={{ border: '1px solid #e2e8f0', borderRadius: 10, overflow: 'hidden', marginBottom: 14 }}>
+                {card.subjects.map((s, i) => (
+                  <div key={`${s.label}-${i}`} style={{ display: 'flex', gap: 8, padding: '6px 10px', borderTop: i ? '1px solid #f1f5f9' : 'none', fontSize: 13 }}>
+                    <span style={{ flex: 1, fontWeight: 600 }}>{s.label}</span>
+                    <span style={{ color: s.percentage == null ? '#cbd5e1' : '#166534', fontWeight: 600 }}>{s.percentage == null ? 'no marks' : `${s.percentage}%`}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+
             {locked && (
               <p style={{ margin: '0 0 14px', fontSize: 13, fontWeight: 600, color: '#991b1b' }}>
                 🔒 The Head Teacher already approved the yearly reports — they are locked.
@@ -151,14 +161,14 @@ export default function YearlyReportModal({ classId, token, student, onClose, on
             </div>
 
             <div style={{ display: 'flex', gap: 10, marginTop: 18, flexWrap: 'wrap' }}>
-              <button type="button" className="btn btn-primary" disabled={busy || !sheets.length} onClick={showPreview}>
+              <button type="button" className="btn btn-primary" disabled={busy || !sheets.length || !card?.template} onClick={showPreview}>
                 {busy ? '⏳ …' : `👁 Preview — ${student.studentName || 'student'}`}
               </button>
-              <button type="button" className="btn btn-outline" disabled={busy || locked || !sheets.length} onClick={() => buildFolder(false)}>
+              <button type="button" className="btn btn-outline" disabled={busy || locked || !sheets.length || !card?.template} onClick={() => buildFolder(false)}>
                 📁 Class folder (all .docx)
               </button>
               <button
-                type="button" className="btn btn-outline" disabled={busy || locked || !sheets.length}
+                type="button" className="btn btn-outline" disabled={busy || locked || !sheets.length || !card?.template}
                 onClick={() => buildFolder(true)} style={{ borderColor: '#075e54', color: '#075e54', fontWeight: 700 }}
               >
                 📤 Send yearly reports to HT

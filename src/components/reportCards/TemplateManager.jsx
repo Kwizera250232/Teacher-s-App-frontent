@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { reportCardsApi, downloadReportFile } from '../../api/reportCards';
 import MappingEditor from './MappingEditor';
 
-const TYPES = [{ v: 'mid_term', l: 'Mid-Term' }, { v: 'end_term', l: 'End-of-Term' }, { v: 'yearly', l: 'Annual' }];
+const TYPES = [{ v: 'all', l: 'All reports (mid-term, end-term, annual)' }, { v: 'mid_term', l: 'Mid-Term' }, { v: 'end_term', l: 'End-of-Term' }, { v: 'yearly', l: 'Annual' }];
 const LEVELS = [{ v: 'nursery', l: 'Nursery' }, { v: 'primary', l: 'Primary' }, { v: 'secondary', l: 'Secondary' }];
 const typeLabel = (t) => TYPES.find((x) => x.v === t)?.l || t;
 const levelLabel = (v) => LEVELS.find((x) => x.v === String(v || '').toLowerCase())?.l || v;
@@ -89,10 +89,22 @@ export default function TemplateManager({ token, isAdmin }) {
     } catch (e) { setError(e.message); }
   };
 
+  const useForAll = async (t) => {
+    if (!window.confirm(`Use "${t.name}" for mid-term, end-term and annual reports?\n\nOther active ${t.division ? levelLabel(t.division) : ''} cards will be deactivated (not deleted).`)) return;
+    setError(''); setMsg('');
+    try {
+      await reportCardsApi.updateTemplate(t.id, { report_type: 'all', is_active: true }, token);
+      setMsg(`"${t.name}" is now used for all reports.`);
+      load();
+    } catch (e) { setError(e.message); }
+  };
+
   const remove = async (t) => {
-    if (!window.confirm(`Delete template "${t.name}" and all its versions?`)) return;
+    if (!window.confirm(`Delete "${t.name}" (${typeLabel(t.report_type)}) and all its versions? This cannot be undone.`)) return;
+    setError(''); setMsg('');
     try {
       await reportCardsApi.deleteTemplate(t.id, token);
+      setMsg(`"${t.name}" was deleted.`);
       setDetail(null); load();
     } catch (e) { setError(e.message); }
   };
@@ -160,6 +172,7 @@ export default function TemplateManager({ token, isAdmin }) {
           </div>
           <p className="rc-muted" style={{ marginTop: 6 }}>
             Classes pick the template matching their level (Nursery / Primary / Secondary) automatically.
+            "All reports" uses this one card for every report and deactivates the level's other cards.
             A back page is appended after a page break — upload the same file in both slots if the card already contains both pages.
           </p>
         </div>
@@ -183,7 +196,9 @@ export default function TemplateManager({ token, isAdmin }) {
                   <td style={{ textAlign: 'right' }}>
                     <button type="button" className="rc-btn sm ghost" onClick={() => openDetail(t)}>Versions</button>{' '}
                     {t.active_version_id && <button type="button" className="rc-btn sm ghost" onClick={() => setMapping({ templateId: t.id, versionId: t.active_version_id, name: t.name })}>Map fields</button>}{' '}
-                    {isAdmin && <button type="button" className="rc-btn sm ghost" onClick={() => toggleActive(t)}>{t.is_active ? 'Deactivate' : 'Activate'}</button>}
+                    {isAdmin && <button type="button" className="rc-btn sm ghost" onClick={() => toggleActive(t)}>{t.is_active ? 'Deactivate' : 'Activate'}</button>}{' '}
+                    {isAdmin && !(t.report_type === 'all' && t.is_active) && <button type="button" className="rc-btn sm" onClick={() => useForAll(t)}>Use for all reports</button>}{' '}
+                    {isAdmin && <button type="button" className="rc-btn danger sm" onClick={() => remove(t)}>Delete</button>}
                   </td>
                 </tr>
               ))}

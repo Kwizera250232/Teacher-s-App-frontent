@@ -38,7 +38,7 @@ export default function GeneratePanel({ token, isAdmin, onDone }) {
 
   // does the school have an active card uploaded for this period's type?
   const hasCard = useMemo(
-    () => !period || templates.some((t) => t.is_active && t.report_type === period.report_type),
+    () => !period || templates.some((t) => t.is_active && (t.report_type === period.report_type || t.report_type === 'all')),
     [templates, period]
   );
 

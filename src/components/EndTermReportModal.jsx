@@ -1,20 +1,10 @@
 import { useEffect, useState } from 'react';
 import { API_BASE } from '../api';
-import { previewReportCard } from '../api/reportCards';
+import { previewReportCard, reportCardsApi } from '../api/reportCards';
 
 const TERMS = ['I', 'II', 'III'];
 const inp = { width: '100%', padding: '9px 11px', borderRadius: 8, border: '1.5px solid #e2e8f0', fontSize: 14, boxSizing: 'border-box' };
 const lbl = { display: 'block', fontSize: 12, fontWeight: 600, color: '#374151', marginBottom: 4 };
-
-const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
-const canon = (s) => {
-  const k = norm(s);
-  if (k === 'ssr' || k === 'sst' || k === 'srs' || k.startsWith('socialandreligious')) return 'srs';
-  if (k === 'set' || k.startsWith('scienceandelementary')) return 'set';
-  if (k.startsWith('physicaleducation') || k === 'pheducation' || k === 'pes') return 'physicaleducation';
-  return k.replace(/s$/, '');
-};
-const displaySubj = (s) => ({ srs: 'SRS', set: 'SET', physicaleducation: 'Physical Education' }[canon(s)] || s);
 
 export default function EndTermReportModal({ classId, token, student, onClose, onError }) {
   const [loading, setLoading] = useState(true);
@@ -22,9 +12,9 @@ export default function EndTermReportModal({ classId, token, student, onClose, o
   const [previewHtml, setPreviewHtml] = useState(null);
   const [submitted, setSubmitted] = useState(false);
   const [folderUrl, setFolderUrl] = useState('');
-  const [hasTemplate, setHasTemplate] = useState(false);
-  const [form, setForm] = useState({ academic_year: '', term: 'I' });
-  const [subjects, setSubjects] = useState([]); // {name, cat, exam}
+  const [card, setCard] = useState(null); // {template, has_sheet}
+  const [form, setForm] = useState({ academic_year: '', term: '' });
+  const [subjects, setSubjects] = useState([]); // {label, subject, cat, exam, examOutOf, dirty}
   const [examTotal, setExamTotal] = useState(100);
   const [comment, setComment] = useState('');
   const [roster, setRoster] = useState([]);
@@ -32,67 +22,56 @@ export default function EndTermReportModal({ classId, token, student, onClose, o
   const [showStudents, setShowStudents] = useState(false);
   const [lockedTerms, setLockedTerms] = useState([]);
 
-  // load CAT+EXAM marks for the chosen term's sheet
-  const loadMarks = async (term, subjectNames) => {
-    try {
-      const ex = await fetch(`${API_BASE}/catmarks/${classId}/exam-marks?term=${encodeURIComponent(term)}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const exd = await ex.json().catch(() => ({}));
-      if (exd.exam_total) setExamTotal(exd.exam_total);
-      const me = (exd.students || []).find((s) => s.id === student.studentId);
-      const cat = me?.cat || {}; const exam = me?.exam || {};
-      setSubjects((prev) => (subjectNames || prev.map((s) => s.name)).map((name) => ({
-        name,
-        cat: cat[canon(name)] || null,
-        exam: exam[canon(name)] ?? '',
-      })));
-    } catch { /* keep current list */ }
+  // subjects come from the uploaded card, with this student's recorded marks
+  const loadMarks = async (term) => {
+    const d = await reportCardsApi.cardSubjects({ class_id: classId, student_id: student.studentId, report_type: 'end_term', term }, token);
+    setCard(d);
+    const total = d.subjects.find((s) => s.exam)?.exam.out_of;
+    if (total) setExamTotal(total);
+    setSubjects(d.subjects.map((s) => ({ ...s, examOutOf: s.exam?.out_of || null, exam: s.exam?.raw ?? '', dirty: false })));
   };
 
   useEffect(() => {
     let alive = true;
     (async () => {
       try {
-        const [res, tplRes] = await Promise.all([
-          fetch(`${API_BASE}/catmarks/${classId}/endterm-report/prefill`, {
-            headers: { Authorization: `Bearer ${token}` },
-          }),
-          fetch(`${API_BASE}/report-cards/templates`, { headers: { Authorization: `Bearer ${token}` } }),
-        ]);
+        const res = await fetch(`${API_BASE}/catmarks/${classId}/endterm-report/prefill`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
         const d = await res.json();
         if (!res.ok) throw new Error(d.error || 'Failed to load');
-        const tplData = await tplRes.json().catch(() => ({}));
         if (!alive) return;
-        setHasTemplate((tplData.templates || []).some((t) => t.is_active && t.report_type === 'end_term'));
         setLockedTerms(d.locked_terms || []);
         setRoster(d.roster || []);
-        const term = d.term || 'I';
-        setForm({ academic_year: d.academic_year || '', term });
-        await loadMarks(term, d.subjects || []);
+        setForm({ academic_year: d.academic_year || '', term: d.term || 'I' });
       } catch (e) {
         onError?.(e.message);
-      } finally {
         if (alive) setLoading(false);
       }
     })();
     return () => { alive = false; };
   }, [classId, student.studentId, token]); // eslint-disable-line
 
-  // switching term → reload that term's marks
+  // each term has its own marks
   useEffect(() => {
-    if (!loading && form.term) loadMarks(form.term); // eslint-disable-line
+    if (!form.term) return;
+    setSubjects([]);
+    loadMarks(form.term).catch((e) => { setCard(null); onError?.(e.message); }).finally(() => setLoading(false));
   }, [form.term]); // eslint-disable-line
 
-  const setExam = (i, v) => setSubjects((list) => list.map((s, idx) => (idx === i ? { ...s, exam: v } : s)));
+  const setExam = (i, v) => setSubjects((list) => list.map((s, idx) => (idx === i ? { ...s, exam: v, dirty: true } : s)));
   const filledCount = subjects.filter((s) => s.exam !== '' && s.exam !== null && s.exam !== undefined).length;
   const termLocked = lockedTerms.some((l) => l.report_type === 'end_term' && String(l.term || '') === String(form.term || ''));
 
+  const ready = Boolean(card?.template && card.has_sheet);
+
+  // only marks typed here are saved — marks recorded elsewhere keep their own maximum
   const saveExamMarks = async () => {
     const entries = subjects
-      .filter((s) => s.exam !== '' && s.exam !== null && s.exam !== undefined && Number.isFinite(Number(s.exam)))
-      .map((s) => ({ student_id: student.studentId, subject: s.name, marks: Number(s.exam) }));
-    if (!entries.length) { onError?.('Type at least one EXAM mark first.'); return false; }
+      .filter((s) => s.dirty && s.exam !== '' && s.exam !== null && s.exam !== undefined && Number.isFinite(Number(s.exam)))
+      .map((s) => ({ student_id: student.studentId, subject: s.subject, marks: Number(s.exam) }));
+    if (!entries.length) return true;
+    if (entries.some((e) => e.marks < 0 || e.marks > examTotal)) { onError?.(`EXAM marks must be between 0 and ${examTotal}.`); return false; }
     setBusy(true);
     try {
       const res = await fetch(`${API_BASE}/catmarks/${classId}/exam-marks`, {
@@ -102,6 +81,7 @@ export default function EndTermReportModal({ classId, token, student, onClose, o
       });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(d.error || `Failed (${res.status})`);
+      setSubjects((list) => list.map((s) => (s.dirty ? { ...s, dirty: false, examOutOf: examTotal } : s)));
       return true;
     } catch (e) {
       onError?.(e.message || 'Could not save exam marks.');
@@ -119,7 +99,7 @@ export default function EndTermReportModal({ classId, token, student, onClose, o
   });
 
   const showPreview = async () => {
-    if (filledCount) await saveExamMarks();
+    if (!(await saveExamMarks())) return;
     setBusy(true);
     try {
       const { url } = await previewReportCard(previewParams(), token, { as: 'pdf' });
@@ -132,9 +112,9 @@ export default function EndTermReportModal({ classId, token, student, onClose, o
   };
 
   const downloadDoc = async () => {
+    if (!(await saveExamMarks())) return;
     setBusy(true);
     try {
-      if (filledCount) await saveExamMarks();
       await previewReportCard(previewParams(), token, {
         download: `EndTerm-${form.term}-Report-${(student.studentName || 'student').replace(/[^\w]+/g, '-')}.docx`,
       });
@@ -146,6 +126,7 @@ export default function EndTermReportModal({ classId, token, student, onClose, o
   };
 
   const buildFolder = async (submit) => {
+    if (!(await saveExamMarks())) return;
     setBusy(true); setFolderUrl(''); setSubmitted(false);
     try {
       const res = await fetch(`${API_BASE}/catmarks/${classId}/endterm-report/${submit ? 'submit' : 'folder'}`, {
@@ -175,11 +156,16 @@ export default function EndTermReportModal({ classId, token, student, onClose, o
         <p style={{ margin: '0 0 6px', fontSize: 13, color: '#64748b' }}>
           For <strong>{student.studentName}</strong> — CAT totals come from the marks sheet automatically. You only add <strong>EXAM</strong> marks.
         </p>
-        <p style={{ margin: '0 0 14px', fontSize: 12, fontWeight: 600, color: hasTemplate ? '#166534' : '#92400e' }}>
-          {hasTemplate
-            ? '🏫 Preview and download use the report card uploaded by the Head Teacher'
+        <p style={{ margin: '0 0 14px', fontSize: 12, fontWeight: 600, color: card?.template ? '#166534' : '#92400e' }}>
+          {loading ? '' : card?.template
+            ? `🏫 Head Teacher's report card: ${card.template.name}`
             : '⚠️ No End-Term card uploaded yet — ask your Head Teacher to add it in Report Cards → Templates'}
         </p>
+        {card && !card.has_sheet && (
+          <p style={{ margin: '0 0 14px', fontSize: 13, fontWeight: 600, color: '#92400e' }}>
+            ⚠️ Term {form.term} has no marks sheet yet — create it in the Marks tab first.
+          </p>
+        )}
         {termLocked && (
           <p style={{ margin: '0 0 14px', fontSize: 13, fontWeight: 600, color: '#991b1b' }}>
             🔒 Term {form.term} End-Term reports were approved by the Head Teacher — locked, no more edits.
@@ -217,26 +203,26 @@ export default function EndTermReportModal({ classId, token, student, onClose, o
                 <span>Subject</span><span style={{ textAlign: 'center' }}>CAT total</span><span style={{ textAlign: 'center' }}>EXAM /{examTotal}</span>
               </div>
               {subjects.map((s, i) => (
-                <div key={s.name} style={{ display: 'grid', gridTemplateColumns: '1fr 90px 90px', gap: 8, padding: '5px 10px', borderTop: '1px solid #f1f5f9', alignItems: 'center', fontSize: 13 }}>
-                  <span style={{ fontWeight: 600 }}>{displaySubj(s.name)}</span>
+                <div key={`${s.label}-${i}`} style={{ display: 'grid', gridTemplateColumns: '1fr 90px 90px', gap: 8, padding: '5px 10px', borderTop: '1px solid #f1f5f9', alignItems: 'center', fontSize: 13 }}>
+                  <span style={{ fontWeight: 600 }}>{s.label}{s.examOutOf && s.examOutOf !== examTotal && !s.dirty ? <small style={{ color: '#64748b' }}> (exam /{s.examOutOf})</small> : null}</span>
                   <span style={{ textAlign: 'center', color: s.cat == null ? '#cbd5e1' : '#166534', fontWeight: 700, fontSize: 13, lineHeight: 1.2 }}>
                     {s.cat == null ? '—' : (
                       <>
-                        {s.cat.raw ?? '—'}/{s.cat.out_of ?? 100}
-                        <span style={{ display: 'block', fontSize: 10, color: '#16a34a' }}>{s.cat.score}%</span>
+                        {s.cat.raw}/{s.cat.out_of}
+                        <span style={{ display: 'block', fontSize: 10, color: '#16a34a' }}>{Math.round((s.cat.raw / s.cat.out_of) * 1000) / 10}%</span>
                       </>
                     )}
                   </span>
                   <input
                     type="number" min="0" max={examTotal} value={s.exam}
                     onChange={(e) => setExam(i, e.target.value)}
-                    disabled={termLocked}
+                    disabled={termLocked || !card?.has_sheet}
                     placeholder="—"
                     style={{ padding: '6px 8px', borderRadius: 7, border: '1.5px solid #cbd5e1', fontSize: 14, textAlign: 'center', width: '100%', boxSizing: 'border-box' }}
                   />
                 </div>
               ))}
-              {!subjects.length && <p style={{ margin: 0, padding: 12, fontSize: 13, color: '#94a3b8' }}>No subjects yet — record CAT marks first.</p>}
+              {!subjects.length && <p style={{ margin: 0, padding: 12, fontSize: 13, color: '#94a3b8' }}>The subjects appear here once the Head Teacher uploads the report card.</p>}
             </div>
 
             <div style={{ marginTop: 14 }}>
@@ -281,13 +267,13 @@ export default function EndTermReportModal({ classId, token, student, onClose, o
             )}
 
             <div style={{ display: 'flex', gap: 10, marginTop: 18, flexWrap: 'wrap' }}>
-              <button type="button" className="btn btn-primary" disabled={busy} onClick={showPreview}>
+              <button type="button" className="btn btn-primary" disabled={busy || !ready} onClick={showPreview}>
                 {busy ? '⏳ …' : '👁 Preview report'}
               </button>
-              <button type="button" className="btn btn-outline" disabled={busy || termLocked} onClick={() => buildFolder(false)}>
+              <button type="button" className="btn btn-outline" disabled={busy || termLocked || !ready} onClick={() => buildFolder(false)}>
                 📁 Class folder (all .docx)
               </button>
-              <button type="button" className="btn btn-outline" disabled={busy || termLocked} onClick={() => buildFolder(true)} style={{ borderColor: '#075e54', color: '#075e54', fontWeight: 700 }}>
+              <button type="button" className="btn btn-outline" disabled={busy || termLocked || !ready} onClick={() => buildFolder(true)} style={{ borderColor: '#075e54', color: '#075e54', fontWeight: 700 }}>
                 📤 Send reports to HT
               </button>
             </div>
