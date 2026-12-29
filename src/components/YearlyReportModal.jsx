@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { API_BASE } from '../api';
+import { previewReportCard } from '../api/reportCards';
 
 const inp = { width: '100%', padding: '9px 11px', borderRadius: 8, border: '1.5px solid #e2e8f0', fontSize: 14, boxSizing: 'border-box' };
 const lbl = { display: 'block', fontSize: 12, fontWeight: 600, color: '#374151', marginBottom: 4 };
@@ -19,13 +20,17 @@ export default function YearlyReportModal({ classId, token, student, onClose, on
     let alive = true;
     (async () => {
       try {
-        const res = await fetch(`${API_BASE}/catmarks/${classId}/yearly-report/prefill`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
+        const [res, tplRes] = await Promise.all([
+          fetch(`${API_BASE}/catmarks/${classId}/yearly-report/prefill`, {
+            headers: { Authorization: `Bearer ${token}` },
+          }),
+          fetch(`${API_BASE}/report-cards/templates`, { headers: { Authorization: `Bearer ${token}` } }),
+        ]);
         const d = await res.json();
         if (!res.ok) throw new Error(d.error || 'Failed to load');
+        const tplData = await tplRes.json().catch(() => ({}));
         if (!alive) return;
-        setHasTemplate(Boolean(d.has_template));
+        setHasTemplate((tplData.templates || []).some((t) => t.is_active && t.report_type === 'yearly'));
         setSheets(d.sheets || []);
         setLocked((d.locked_terms || []).some((l) => l.report_type === 'yearly'));
       } catch (e) {
@@ -50,10 +55,17 @@ export default function YearlyReportModal({ classId, token, student, onClose, on
     return asText ? res.text() : res;
   };
 
+  // Preview + download render the HEAD TEACHER's uploaded card (Report Cards system)
+  const previewParams = () => ({
+    class_id: classId, student_id: student.studentId,
+    report_type: 'yearly', teacher_comment: comment,
+  });
+
   const showPreview = async () => {
     setBusy(true);
     try {
-      setPreviewHtml(await post('', { student_id: student.studentId, teacher_comment: comment, preview: true }, true));
+      const { url } = await previewReportCard(previewParams(), token, { as: 'pdf' });
+      setPreviewHtml(url);
     } catch (e) {
       onError?.(e.message || 'Could not generate the yearly report.');
     } finally {
@@ -64,14 +76,9 @@ export default function YearlyReportModal({ classId, token, student, onClose, on
   const downloadDoc = async () => {
     setBusy(true);
     try {
-      const res = await post('', { student_id: student.studentId, teacher_comment: comment });
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `Yearly-Report-${(student.studentName || 'student').replace(/[^\w]+/g, '-')}.doc`;
-      document.body.appendChild(a); a.click(); a.remove();
-      URL.revokeObjectURL(url);
+      await previewReportCard(previewParams(), token, {
+        download: `Yearly-Report-${(student.studentName || 'student').replace(/[^\w]+/g, '-')}.docx`,
+      });
     } catch (e) {
       onError?.(e.message || 'Could not download the report.');
     } finally {
@@ -107,13 +114,13 @@ export default function YearlyReportModal({ classId, token, student, onClose, on
         <p style={{ margin: '0 0 14px', fontSize: 12, fontWeight: 600, color: hasTemplate ? '#166534' : '#92400e' }}>
           {hasTemplate
             ? '🏫 Using the school report card uploaded by the Head Teacher'
-            : '⚠️ No school card uploaded yet — using the standard UClass yearly format'}
+            : '⚠️ No yearly report card uploaded yet — ask your Head Teacher to add it in Report Cards → Templates'}
         </p>
 
         {loading ? <p style={{ color: '#64748b' }}>Loading…</p> : previewHtml ? (
           <>
             <div style={{ border: '1px solid #e2e8f0', borderRadius: 10, overflow: 'hidden', background: '#f8fafc' }}>
-              <iframe title="Yearly report preview" srcDoc={previewHtml} style={{ width: '100%', height: '62vh', border: 'none', background: '#fff' }} />
+              <iframe title="Yearly report preview" src={previewHtml} style={{ width: '100%', height: '62vh', border: 'none', background: '#fff' }} />
             </div>
             <div style={{ display: 'flex', gap: 10, justifyContent: 'space-between', marginTop: 14, flexWrap: 'wrap' }}>
               <button type="button" className="btn btn-secondary" onClick={() => setPreviewHtml(null)}>← Back</button>

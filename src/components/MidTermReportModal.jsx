@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { API_BASE } from '../api';
+import { previewReportCard } from '../api/reportCards';
 
 const TERMS = ['I', 'II', 'III'];
 const inp = { width: '100%', padding: '9px 11px', borderRadius: 8, border: '1.5px solid #e2e8f0', fontSize: 14, boxSizing: 'border-box' };
@@ -100,24 +101,31 @@ export default function MidTermReportModal({ classId, token, student, onClose, o
     r.readAsDataURL(file);
   };
 
-  const postReport = async (extra) => {
-    const res = await fetch(`${API_BASE}/catmarks/${classId}/midterm-report`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ student_id: student.studentId, teacher_comment: comment, ...form, ...extra }),
-    });
-    if (!res.ok) {
-      const d = await res.json().catch(() => ({}));
-      throw new Error(d.error || `Failed (${res.status})`);
-    }
-    return res;
+  // Save the school info the teacher typed (school name, district, level, year,
+  // term, logo) — the card engine fills its placeholders from these settings.
+  const saveDetails = async () => {
+    try {
+      await fetch(`${API_BASE}/catmarks/${classId}/midterm-report`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ student_id: student.studentId, settings_only: true, ...form }),
+      });
+    } catch { /* non-fatal — preview still renders with saved defaults */ }
   };
+
+  // Preview + download render the HEAD TEACHER's uploaded card (Report Cards system)
+  const previewParams = () => ({
+    class_id: classId, student_id: student.studentId,
+    report_type: 'mid_term', term: form.term, academic_year: form.academic_year,
+    teacher_comment: comment,
+  });
 
   const showPreview = async () => {
     setBusy(true);
     try {
-      const res = await postReport({ preview: true });
-      setPreviewHtml(await res.text());
+      await saveDetails();
+      const { url } = await previewReportCard(previewParams(), token, { as: 'pdf' });
+      setPreviewHtml(url);
     } catch (e) {
       onError?.(e.message || 'Could not generate the report.');
     } finally {
@@ -128,14 +136,10 @@ export default function MidTermReportModal({ classId, token, student, onClose, o
   const downloadDoc = async () => {
     setBusy(true);
     try {
-      const res = await postReport({});
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `MidTerm-${form.term}-Report-${(student.studentName || 'student').replace(/[^\w]+/g, '-')}.doc`;
-      document.body.appendChild(a); a.click(); a.remove();
-      URL.revokeObjectURL(url);
+      await saveDetails();
+      await previewReportCard(previewParams(), token, {
+        download: `MidTerm-${form.term}-Report-${(student.studentName || 'student').replace(/[^\w]+/g, '-')}.docx`,
+      });
     } catch (e) {
       onError?.(e.message || 'Could not download the report.');
     } finally {
@@ -203,7 +207,7 @@ export default function MidTermReportModal({ classId, token, student, onClose, o
             <div style={{ border: '1px solid #e2e8f0', borderRadius: 10, overflow: 'hidden', background: '#f8fafc' }}>
               <iframe
                 title="Mid-term report preview"
-                srcDoc={previewHtml}
+                src={previewHtml}
                 style={{ width: '100%', height: '62vh', border: 'none', background: '#fff' }}
               />
             </div>
