@@ -14,7 +14,7 @@ export default function TemplateManager({ token, isAdmin }) {
   const [msg, setMsg] = useState('');
   const [detail, setDetail] = useState(null);      // {template, versions}
   const [mapping, setMapping] = useState(null);    // {templateId, versionId}
-  const [form, setForm] = useState({ name: '', report_type: 'mid_term', division: 'primary' });
+  const [form, setForm] = useState({ name: '', report_type: 'all', division: 'primary' });
   const [busy, setBusy] = useState(false);
   const fileRef = useRef(null);
   const backFileRef = useRef(null);
@@ -53,7 +53,7 @@ export default function TemplateManager({ token, isAdmin }) {
       if (r.analysis?.warnings?.length) setMsg((m) => `${m} Warnings: ${r.analysis.warnings.join(' | ')}`);
       fileRef.current.value = '';
       if (backFileRef.current) backFileRef.current.value = '';
-      setForm({ name: '', report_type: 'mid_term', division: 'primary' });
+      setForm({ name: '', report_type: 'all', division: 'primary' });
       load();
     } catch (e) { setError(e.message); }
     setBusy(false);
