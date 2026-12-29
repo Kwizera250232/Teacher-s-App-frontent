@@ -86,3 +86,18 @@ export async function downloadReportFile(path, filename, token) {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
+
+/** Open a report file in a new tab (PDF previews inline in the browser). */
+export async function viewReportFile(reportId, token) {
+  const res = await fetch(`${API_BASE}/report-cards/reports/${reportId}/download?format=pdf`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data.error || `Could not open preview (${res.status})`);
+  }
+  const blob = await res.blob();
+  const url = URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
+  window.open(url, '_blank', 'noopener');
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}

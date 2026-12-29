@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { reportCardsApi, downloadReportFile } from '../../api/reportCards';
+import { reportCardsApi, downloadReportFile, viewReportFile } from '../../api/reportCards';
 
 const STATUS_ORDER = ['failed', 'invalid_marks', 'calculation_error', 'missing_marks', 'missing_comments', 'template_mapping_required', 'ready', 'ready_for_approval', 'approved', 'published'];
 
@@ -138,6 +138,7 @@ function JobReportRow({ r, token, isAdmin, expanded, setExpanded, act, exception
         <td style={{ fontSize: 12, color: '#92400e' }}>{issues.map((i) => i.message || i).join('; ')}</td>
         <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
           <button type="button" className="rc-btn sm ghost" onClick={() => setExpanded(expanded === r.id ? null : r.id)}>Check</button>{' '}
+          {r.has_pdf && <button type="button" className="rc-btn sm" onClick={() => viewReportFile(r.id, token).catch((e) => alert(e.message))}>View</button>}{' '}
           {r.has_docx && <button type="button" className="rc-btn sm ghost" onClick={() => download(`/report-cards/reports/${r.id}/download?format=docx`, `${r.student_name}-report.docx`)}>docx</button>}{' '}
           {r.has_pdf && <button type="button" className="rc-btn sm ghost" onClick={() => download(`/report-cards/reports/${r.id}/download?format=pdf`, `${r.student_name}-report.pdf`)}>pdf</button>}{' '}
           {isAdmin && !['approved', 'published'].includes(r.status) && (

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { reportCardsApi, downloadReportFile } from '../../api/reportCards';
+import { reportCardsApi, downloadReportFile, viewReportFile } from '../../api/reportCards';
 import './ReportCards.css';
 
 const typeLabel = (t) => ({ mid_term: 'Mid-Term', end_term: 'End-of-Term', yearly: 'Annual' }[t] || t);
@@ -18,8 +18,9 @@ function ReportRow({ r, token, onError }) {
       <td>{r.overall_average != null ? `${r.overall_average}%` : '—'}{r.overall_grade ? ` (${r.overall_grade})` : ''}</td>
       <td>{r.published_at ? new Date(r.published_at).toLocaleDateString() : '—'}</td>
       <td style={{ textAlign: 'right' }}>
+        {r.has_pdf && <button type="button" className="rc-btn sm" onClick={() => viewReportFile(r.id, token).catch((e) => onError(e.message))}>View</button>}{' '}
         <button type="button" className="rc-btn sm ghost" onClick={() => dl('docx')}>DOCX</button>{' '}
-        {r.has_pdf && <button type="button" className="rc-btn sm" onClick={() => dl('pdf')}>PDF</button>}
+        {r.has_pdf && <button type="button" className="rc-btn sm ghost" onClick={() => dl('pdf')}>PDF</button>}
       </td>
     </tr>
   );
