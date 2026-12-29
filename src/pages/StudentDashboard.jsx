@@ -475,6 +475,10 @@ export default function StudentDashboard() {
                   <span className="student-tool-icon">📋</span>
                   <span className="student-tool-label">Quiz Reports</span>
                 </Link>
+                <Link to="/student/report-cards" className="student-tool-card">
+                  <span className="student-tool-icon">📄</span>
+                  <span className="student-tool-label">Report Cards</span>
+                </Link>
                 
                 <button type="button" onClick={()=>setShowMbaza(true)} className="student-tool-card" style={{background:"linear-gradient(135deg,#00A1DE,#20603D)",color:"#fff",border:"none",cursor:"pointer"}}><span className="student-tool-icon">🎓</span><span className="student-tool-label">MBAZA · talk to me</span></button>
                 <Link to="/messages" className="student-tool-card">

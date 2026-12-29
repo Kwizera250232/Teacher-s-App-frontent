@@ -590,6 +590,7 @@ export default function ParentHub() {
                     >
                       {downloadingMarks ? 'Preparing…' : '⬇ Download marks record (Word)'}
                     </button>
+                    <Link to="/parent/report-cards" className="btn btn-secondary btn-sm">📋 Report cards</Link>
                   </div>
                 </div>
 

@@ -110,3 +110,12 @@ This workspace contains two independent repos:
 - Hub tables/columns are ensured at startup via `lib/parentHub.js` (`school_announcements`, `parent_notifications`, `schools.district`, `schools.sector`).
 - Join school / add pupils: frontend calls `/api/admin/*` (`SchoolRequestBanner`, `SchoolRequestsPanel`, `AddStudentsModal`).
 - Password reset: `ForgotPassword` uses 6-digit OTP (`/auth/forgot-password` + `/auth/reset-password`); set backend `EXPOSE_RESET_CODE=true` in dev to show code in UI.
+
+### Intelligent Report Cards (Word-template based)
+
+- API module: `src/api/reportCards.js` (`reportCardsApi` + `downloadReportFile` for authenticated blob downloads — report files are NOT under public `/uploads`).
+- Staff UI: `src/pages/reportcards/ReportCardManager.jsx` at `/teacher/report-cards` and `/head-teacher/report-cards` — tabs: Dashboard, Templates (upload `.docx`, versions, activate), Grading, Periods, Generate (classes/students + remarks/attendance editor), Reports & Jobs (validation statuses, approve/publish, zip/pdf). HT/admin-only actions are hidden by role.
+- Subcomponents in `src/components/reportCards/`: `TemplateManager`, `MappingEditor` (two-column doc-field ? UCLASS-field mapping), `GradingConfig`, `PeriodsPanel`, `GeneratePanel`, `JobsPanel`.
+- Student/parent UI: `src/pages/reportcards/MyReportCards.jsx` at `/student/report-cards` (Quick Tools link on student dashboard) and `/parent/report-cards` (link in ParentHub "My child" hero). Only `published` reports are visible; DOCX always, PDF when LibreOffice exists on the API server.
+- Styles: `src/pages/reportcards/ReportCards.css` (`rc-*` classes).
+- Staff entry point: `TeacherMobileMenu` drawer ? "Report Cards" (`{path}` menu item works for both teacher and HT lists).

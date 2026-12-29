@@ -11,6 +11,8 @@ import HeadTeacherDashboard from './pages/HeadTeacherDashboard';
 const ParentHub = lazy(() => import('./pages/ParentHub'));
 const ParentDashboard = lazy(() => import('./pages/ParentDashboard'));
 import StudentDashboard from './pages/StudentDashboard';
+import ReportCardManager from './pages/reportcards/ReportCardManager';
+import MyReportCards from './pages/reportcards/MyReportCards';
 import { dashboardPath } from './utils/roles';
 const TeacherClassPage = lazy(() => import('./pages/TeacherClassPage'));
 const RecordCatMarks = lazy(() => import('./pages/RecordCatMarks'));
@@ -230,6 +232,18 @@ function AppShell() {
                 } />
                 <Route path="/teacher/classes/:classId/quizzes/:quizId/results" element={
                   <ProtectedRoute role="teacher"><QuizResults /></ProtectedRoute>
+                } />
+                <Route path="/teacher/report-cards" element={
+                  <ProtectedRoute role={['teacher', 'head_teacher']}><ReportCardManager /></ProtectedRoute>
+                } />
+                <Route path="/head-teacher/report-cards" element={
+                  <ProtectedRoute role={['teacher', 'head_teacher']}><ReportCardManager /></ProtectedRoute>
+                } />
+                <Route path="/student/report-cards" element={
+                  <ProtectedRoute role="student"><MyReportCards /></ProtectedRoute>
+                } />
+                <Route path="/parent/report-cards" element={
+                  <ProtectedRoute role="parent"><MyReportCards /></ProtectedRoute>
                 } />
 
                 <Route path="/parent/dashboard" element={

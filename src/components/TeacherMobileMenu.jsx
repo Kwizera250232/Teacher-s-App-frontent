@@ -16,6 +16,7 @@ export default function TeacherMobileMenu({ user, roleLabel, hubTab, onTabChange
     ? [
         { id: 'overview', icon: '📊', label: 'Overview' },
         { id: 'reports', icon: '📁', label: 'Reports' },
+        { id: 'report-cards', icon: '📋', label: 'Report Cards', path: '/head-teacher/report-cards' },
         { id: 'school', icon: '🏫', label: 'School' },
         { id: 'chats', icon: '💬', label: 'Chats' },
         { id: 'settings', icon: '⚙️', label: 'Settings' },
@@ -28,6 +29,7 @@ export default function TeacherMobileMenu({ user, roleLabel, hubTab, onTabChange
         { id: 'class-now', icon: '📸', label: 'Class Now' },
         { id: 'textbooks', icon: '📖', label: 'REB Textbooks', path: `${basePath || '/teacher'}/textbooks` },
         { id: 'quiz-reports', icon: '📊', label: 'Quiz Reports' },
+        { id: 'report-cards', icon: '📋', label: 'Report Cards', path: `${basePath || '/teacher'}/report-cards` },
         { id: 'ai-quiz', icon: '🤖', label: 'AI Quiz Gen' },
         { id: 'inyandiko', icon: '✍️', label: 'Inyandiko' },
         { id: 'coaching', icon: '🎓', label: 'Coaching' },
