@@ -93,7 +93,7 @@ function JobReports({ token, isAdmin, jobId, onChanged, download }) {
     reportCardsApi.reports({ job_id: jobId }, token).then((d) => setReports(d.reports || [])).catch((e) => setError(e.message));
     reportCardsApi.jobValidation(jobId, token).then(setValidation).catch(() => {});
   };
-  useEffect(load, [jobId, token]);
+  useEffect(() => { load(); }, [jobId, token]);
 
   const act = async (fn) => { try { await fn(); load(); onChanged?.(); } catch (e) { setError(e.message); } };
 

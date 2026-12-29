@@ -5,6 +5,7 @@ import { reportCardsApi } from '../../api/reportCards';
 import TemplateManager from '../../components/reportCards/TemplateManager';
 import GradingConfig from '../../components/reportCards/GradingConfig';
 import PeriodsPanel from '../../components/reportCards/PeriodsPanel';
+import SubjectsPanel from '../../components/reportCards/SubjectsPanel';
 import GeneratePanel from '../../components/reportCards/GeneratePanel';
 import JobsPanel from '../../components/reportCards/JobsPanel';
 import './ReportCards.css';
@@ -27,7 +28,7 @@ export default function ReportCardManager() {
   const tabs = useMemo(() => ([
     { id: 'dashboard', label: 'Dashboard' },
     { id: 'templates', label: 'Templates' },
-    ...(isAdmin ? [{ id: 'grading', label: 'Grading' }, { id: 'periods', label: 'Periods' }] : []),
+    ...(isAdmin ? [{ id: 'grading', label: 'Grading' }, { id: 'subjects', label: 'Subjects' }, { id: 'periods', label: 'Periods' }] : []),
     { id: 'generate', label: 'Generate' },
     { id: 'jobs', label: 'Reports & Jobs' },
   ]), [isAdmin]);
@@ -79,6 +80,7 @@ export default function ReportCardManager() {
 
       {tab === 'templates' && <TemplateManager token={token} isAdmin={isAdmin} />}
       {tab === 'grading' && isAdmin && <GradingConfig token={token} />}
+      {tab === 'subjects' && isAdmin && <SubjectsPanel token={token} isAdmin={isAdmin} />}
       {tab === 'periods' && isAdmin && <PeriodsPanel token={token} />}
       {tab === 'generate' && <GeneratePanel token={token} onDone={() => { setTab('jobs'); loadStats(); }} />}
       {tab === 'jobs' && <JobsPanel token={token} isAdmin={isAdmin} onChanged={loadStats} />}

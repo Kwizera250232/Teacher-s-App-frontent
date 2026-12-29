@@ -25,6 +25,12 @@ export const reportCardsApi = {
   gradingConfig: (token) => api.get(`${BASE}/grading-config`, token),
   saveGradingConfig: (config, token) => api.put(`${BASE}/grading-config`, { config }, token),
 
+  // level subjects (nursery / primary / secondary subject + max marks)
+  levelSubjects: (token) => api.get(`${BASE}/level-subjects`, token),
+  saveLevelSubject: (body, token) => api.post(`${BASE}/level-subjects`, body, token),
+  updateLevelSubject: (id, body, token) => api.put(`${BASE}/level-subjects/${id}`, body, token),
+  deleteLevelSubject: (id, token) => api.delete(`${BASE}/level-subjects/${id}`, token),
+
   // periods
   periods: (token) => api.get(`${BASE}/periods`, token),
   savePeriod: (body, token) => api.post(`${BASE}/periods`, body, token),

@@ -3,7 +3,9 @@ import { reportCardsApi, downloadReportFile } from '../../api/reportCards';
 import MappingEditor from './MappingEditor';
 
 const TYPES = [{ v: 'mid_term', l: 'Mid-Term' }, { v: 'end_term', l: 'End-of-Term' }, { v: 'yearly', l: 'Annual' }];
+const LEVELS = [{ v: 'nursery', l: 'Nursery' }, { v: 'primary', l: 'Primary' }, { v: 'secondary', l: 'Secondary' }];
 const typeLabel = (t) => TYPES.find((x) => x.v === t)?.l || t;
+const levelLabel = (v) => LEVELS.find((x) => x.v === String(v || '').toLowerCase())?.l || v;
 
 export default function TemplateManager({ token, isAdmin }) {
   const [templates, setTemplates] = useState([]);
@@ -12,9 +14,10 @@ export default function TemplateManager({ token, isAdmin }) {
   const [msg, setMsg] = useState('');
   const [detail, setDetail] = useState(null);      // {template, versions}
   const [mapping, setMapping] = useState(null);    // {templateId, versionId}
-  const [form, setForm] = useState({ name: '', report_type: 'mid_term', division: '' });
+  const [form, setForm] = useState({ name: '', report_type: 'mid_term', division: 'primary' });
   const [busy, setBusy] = useState(false);
   const fileRef = useRef(null);
+  const backFileRef = useRef(null);
 
   const load = () => {
     setLoading(true);
@@ -23,7 +26,7 @@ export default function TemplateManager({ token, isAdmin }) {
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));
   };
-  useEffect(load, [token]);
+  useEffect(() => { load(); }, [token]);
 
   const openDetail = async (t) => {
     try {
@@ -34,19 +37,23 @@ export default function TemplateManager({ token, isAdmin }) {
 
   const upload = async () => {
     const file = fileRef.current?.files?.[0];
-    if (!file) return setError('Choose a .docx file first.');
+    if (!file) return setError('Choose the front-page .docx file first.');
+    if (!form.division) return setError('Choose the school level (Nursery / Primary / Secondary).');
     setBusy(true); setError(''); setMsg('');
     try {
       const fd = new FormData();
       fd.append('file', file);
+      const back = backFileRef.current?.files?.[0];
+      if (back) fd.append('file_back', back);
       fd.append('name', form.name || file.name.replace(/\.docx$/i, ''));
       fd.append('report_type', form.report_type);
-      if (form.division) fd.append('division', form.division);
+      fd.append('division', form.division);
       const r = await reportCardsApi.uploadTemplate(fd, token);
       setMsg(`Template uploaded — ${r.analysis?.placeholders?.length || 0} placeholders, ${(r.analysis?.tables || []).length} table(s) detected.`);
       if (r.analysis?.warnings?.length) setMsg((m) => `${m} Warnings: ${r.analysis.warnings.join(' | ')}`);
       fileRef.current.value = '';
-      setForm({ name: '', report_type: 'mid_term', division: '' });
+      if (backFileRef.current) backFileRef.current.value = '';
+      setForm({ name: '', report_type: 'mid_term', division: 'primary' });
       load();
     } catch (e) { setError(e.message); }
     setBusy(false);
@@ -136,13 +143,22 @@ export default function TemplateManager({ token, isAdmin }) {
               <select className="rc-sel" value={form.report_type} onChange={(e) => setForm({ ...form, report_type: e.target.value })}>
                 {TYPES.map((t) => <option key={t.v} value={t.v}>{t.l}</option>)}
               </select></div>
-            <div className="rc-field" style={{ flex: 1 }}><label className="rc-lbl">Division (optional)</label>
-              <input className="rc-inp" value={form.division} onChange={(e) => setForm({ ...form, division: e.target.value })} placeholder="Primary / S3" /></div>
+            <div className="rc-field" style={{ flex: 1 }}><label className="rc-lbl">Level *</label>
+              <select className="rc-sel" value={form.division} onChange={(e) => setForm({ ...form, division: e.target.value })}>
+                {LEVELS.map((t) => <option key={t.v} value={t.v}>{t.l}</option>)}
+              </select></div>
           </div>
           <div className="rc-row">
-            <input ref={fileRef} type="file" accept=".docx" className="rc-inp" style={{ flex: 2 }} />
+            <div className="rc-field" style={{ flex: 1 }}><label className="rc-lbl">Front page (.docx) *</label>
+              <input ref={fileRef} type="file" accept=".docx" className="rc-inp" /></div>
+            <div className="rc-field" style={{ flex: 1 }}><label className="rc-lbl">Back page (.docx, optional)</label>
+              <input ref={backFileRef} type="file" accept=".docx" className="rc-inp" /></div>
             <button type="button" className="rc-btn" disabled={busy} onClick={upload}>{busy ? 'Uploading…' : 'Upload'}</button>
           </div>
+          <p className="rc-muted" style={{ marginTop: 6 }}>
+            Classes pick the template matching their level (Nursery / Primary / Secondary) automatically.
+            A back page is appended after a page break — upload the same file in both slots if the card already contains both pages.
+          </p>
         </div>
       )}
 
@@ -152,13 +168,13 @@ export default function TemplateManager({ token, isAdmin }) {
           <div className="rc-muted">No templates yet{isAdmin ? ' — upload the first .docx above.' : ' — ask the head teacher to upload one.'}</div>
         ) : (
           <table className="rc-table">
-            <thead><tr><th>Name</th><th>Type</th><th>Division</th><th>Active version</th><th>Status</th><th /></tr></thead>
+            <thead><tr><th>Name</th><th>Type</th><th>Level</th><th>Active version</th><th>Status</th><th /></tr></thead>
             <tbody>
               {templates.map((t) => (
                 <tr key={t.id}>
                   <td><b>{t.name}</b></td>
                   <td>{typeLabel(t.report_type)}</td>
-                  <td>{t.division || '—'}</td>
+                  <td>{t.division ? levelLabel(t.division) : '—'}</td>
                   <td>{t.active_version ? `v${t.active_version} (${t.active_file || 'docx'})` : <span className="rc-muted">none</span>}</td>
                   <td><span className={`rc-badge ${t.is_active ? 'ready' : 'failed'}`}>{t.is_active ? 'Active' : 'Inactive'}</span></td>
                   <td style={{ textAlign: 'right' }}>
