@@ -22,6 +22,7 @@ export const attendanceApi = {
   leaveContext: (token) => api.get(`${BASE}/leave/context`, token),
   myLeave: (token) => api.get(`${BASE}/leave/mine`, token),
   leaveInbox: (token) => api.get(`${BASE}/leave/inbox`, token),
+  leaveAnalytics: (period, token) => api.get(`${BASE}/leave/analytics${period ? `?period=${period}` : ''}`, token),
   decideLeave: (id, body, token) => api.post(`${BASE}/leave/${id}/decide`, body, token),
   replyLeave: (id, body, token) => api.post(`${BASE}/leave/${id}/reply`, body, token),
 };

@@ -35,6 +35,8 @@ export default function HtAttendancePanel({ token, onError, onSuccess }) {
   const [staff, setStaff] = useState(null);
   const [marks, setMarks] = useState({});
   const [leave, setLeave] = useState(null);
+  const [analytics, setAnalytics] = useState(null);
+  const [analyticsPeriod, setAnalyticsPeriod] = useState('term');
   const [noteFor, setNoteFor] = useState(null); // { id, action }
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
@@ -56,7 +58,12 @@ export default function HtAttendancePanel({ token, onError, onSuccess }) {
   }, [token, onError]);
 
   useEffect(() => { loadOverview(); }, [loadOverview]);
-  useEffect(() => { if (view === 'staff') loadStaff(); if (view === 'leave') loadLeave(); }, [view, loadStaff, loadLeave]);
+  const loadAnalytics = useCallback(async () => {
+    try { setAnalytics(await attendanceApi.leaveAnalytics(analyticsPeriod, token)); } catch (e) { onError?.(e.message); }
+  }, [analyticsPeriod, token, onError]);
+
+  useEffect(() => { if (view === 'staff') loadStaff(); if (view === 'leave') loadLeave(); if (view === 'analytics') loadAnalytics(); }, [view, loadStaff, loadLeave, loadAnalytics]);
+  useEffect(() => { if (view === 'analytics') loadAnalytics(); }, [analyticsPeriod]); // eslint-disable-line
 
   const cycle = (sid) => setMarks((m) => {
     const i = CYCLE.indexOf(m[sid] || 'present');
@@ -107,6 +114,7 @@ export default function HtAttendancePanel({ token, onError, onSuccess }) {
         {tabBtn('overview', '🏫 School today')}
         {tabBtn('staff', '👩‍🏫 Staff roll')}
         {tabBtn('leave', '🏖️ Leave requests', view === 'leave' ? 0 : pendingCount)}
+        {tabBtn('analytics', '📊 Staff analytics')}
       </div>
 
       {view === 'overview' && (
@@ -306,6 +314,83 @@ export default function HtAttendancePanel({ token, onError, onSuccess }) {
                 );
               })}
             </div>
+          )}
+        </>
+      )}
+
+      {view === 'analytics' && (
+        <>
+          <div style={{ display: 'flex', gap: 6, marginBottom: 14, flexWrap: 'wrap' }}>
+            {[['month', 'This month'], ['term', 'This term'], ['year', 'This year']].map(([p, label]) => (
+              <button key={p} type="button" onClick={() => setAnalyticsPeriod(p)}
+                className={`tab ${analyticsPeriod === p ? 'active' : ''}`} style={{ padding: '6px 12px' }}>
+                {label}
+              </button>
+            ))}
+          </div>
+          {!analytics ? <p style={{ color: '#6b7280' }}>Loading…</p> : (
+            <>
+              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 14 }}>
+                {analytics.most_leave && (
+                  <div style={{ ...card, marginBottom: 0, flex: '1 1 240px' }}>
+                    <div style={{ fontSize: 12, color: '#6b7280' }}>Most leave asked</div>
+                    <div style={{ fontSize: 15, fontWeight: 700 }}>{analytics.most_leave.name}</div>
+                    <div style={{ fontSize: 12, color: '#d97706' }}>{analytics.most_leave.leave_days} approved day{analytics.most_leave.leave_days === 1 ? '' : 's'} · {analytics.most_leave.requests} request{analytics.most_leave.requests === 1 ? '' : 's'}</div>
+                  </div>
+                )}
+                <div style={{ ...card, marginBottom: 0, flex: '1 1 240px' }}>
+                  <div style={{ fontSize: 12, color: '#6b7280' }}>Never asked for leave</div>
+                  <div style={{ fontSize: 15, fontWeight: 700 }}>
+                    {analytics.never_asked.length ? analytics.never_asked.map((t) => t.name).join(', ') : '—'}
+                  </div>
+                  <div style={{ fontSize: 12, color: '#16a34a' }}>{analytics.never_asked.length} teacher{analytics.never_asked.length === 1 ? '' : 's'}</div>
+                </div>
+              </div>
+
+              <div style={{ overflowX: 'auto' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+                  <thead>
+                    <tr style={{ textAlign: 'left', color: '#6b7280', borderBottom: '1px solid #e5e7eb' }}>
+                      <th style={{ padding: '8px 6px' }}>Teacher</th>
+                      <th style={{ padding: '8px 6px' }}>Reliability</th>
+                      <th style={{ padding: '8px 6px' }}>Class</th>
+                      <th style={{ padding: '8px 6px' }}>Leave days</th>
+                      <th style={{ padding: '8px 6px' }}>Requests</th>
+                      <th style={{ padding: '8px 6px' }}>Attendance</th>
+                      <th style={{ padding: '8px 6px' }}>Strongest side</th>
+                      <th style={{ padding: '8px 6px' }}>Concerns</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {analytics.teachers.map((t) => {
+                      const sc = t.score >= 70 ? '#16a34a' : t.score >= 50 ? '#d97706' : '#dc2626';
+                      return (
+                        <tr key={t.teacher_id} style={{ borderBottom: '1px solid #f3f4f6' }}>
+                          <td style={{ padding: '8px 6px', fontWeight: 600 }}>{t.name}{t.role === 'head_teacher' ? ' · HT' : ''}</td>
+                          <td style={{ padding: '8px 6px', minWidth: 120 }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                              <div style={{ flex: 1, height: 6, borderRadius: 99, background: '#f3f4f6' }}>
+                                <div style={{ width: `${t.score}%`, height: '100%', borderRadius: 99, background: sc }} />
+                              </div>
+                              <strong style={{ color: sc, fontSize: 12 }}>{t.score}%</strong>
+                            </div>
+                          </td>
+                          <td style={{ padding: '8px 6px', whiteSpace: 'nowrap' }}>{t.classification.label}</td>
+                          <td style={{ padding: '8px 6px' }}>{t.leave_days}</td>
+                          <td style={{ padding: '8px 6px' }}>{t.requests}{t.rejected ? ` (${t.rejected} ✗)` : ''}</td>
+                          <td style={{ padding: '8px 6px' }}>{t.attendance_pct === null ? '—' : `${t.attendance_pct}%`}</td>
+                          <td style={{ padding: '8px 6px', color: '#16a34a' }}>{t.strongest}</td>
+                          <td style={{ padding: '8px 6px', color: '#dc2626', fontSize: 12 }}>{t.concerns.join(' · ') || '—'}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+              <p style={{ fontSize: 12, color: '#9ca3af', marginTop: 10 }}>
+                Reliability weighs: leave days used, retroactive requests, vague reasons, leave hugging weekends, rejected requests, and marked attendance (staff roll). Sorted worst-first — the top rows are who to look at.
+              </p>
+            </>
           )}
         </>
       )}
