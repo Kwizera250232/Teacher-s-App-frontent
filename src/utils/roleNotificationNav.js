@@ -11,6 +11,12 @@ export function staffBasePath(role, basePath) {
 /** Resolve in-app path for teacher, parent, or student notification. */
 export function roleNotificationPath(n, role, basePath) {
   const payload = n?.payload || {};
+  // Class-moment deep links are role-aware — resolve them before the generic
+  // payload.url, whose unprefixed '/class-moments/:id' path matches no route.
+  if (n.type === 'class_moment' && payload.moment_id) {
+    const r = ['parent', 'student', 'teacher', 'head_teacher'].includes(role) ? role : 'student';
+    return classMomentDetailPath(r, payload.moment_id);
+  }
   if (payload.url) {
     return payload.url.startsWith('/') ? payload.url : `/${payload.url}`;
   }

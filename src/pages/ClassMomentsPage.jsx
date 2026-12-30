@@ -117,9 +117,9 @@ export default function ClassMomentsPage({ backPath }) {
         <Link to={home} className="btn btn-secondary btn-sm">
           ← Back
         </Link>
-        <h1>📸 Today&apos;s Class Moments</h1>
+        <h1>🏫 School Showcase</h1>
         {canPost && (
-          <p className="cm-wa-header-sub">Share photos — families see them in a WhatsApp-style feed</p>
+          <p className="cm-wa-header-sub">Share the amazing work in your class — families and colleagues see them here</p>
         )}
       </header>
 

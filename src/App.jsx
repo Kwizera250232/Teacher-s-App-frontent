@@ -1,5 +1,5 @@
 import { Suspense, lazy, Component } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useEffect } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import Landing from './pages/Landing';
@@ -14,6 +14,7 @@ import StudentDashboard from './pages/StudentDashboard';
 import ReportCardManager from './pages/reportcards/ReportCardManager';
 import MyReportCards from './pages/reportcards/MyReportCards';
 import { dashboardPath } from './utils/roles';
+import { classMomentDetailPath, classMomentsFeedPath } from './utils/classMomentPaths';
 const TeacherClassPage = lazy(() => import('./pages/TeacherClassPage'));
 const RecordCatMarks = lazy(() => import('./pages/RecordCatMarks'));
 const StudentClassPage = lazy(() => import('./pages/StudentClassPage'));
@@ -142,6 +143,16 @@ function HomeRedirect() {
   return <Navigate to={dashboardPath(user.role)} replace />;
 }
 
+/** Redirect legacy /class-moments links (old notification payloads, push clicks) to the role-aware page. */
+function MomentDeepLink() {
+  const { user, loading } = useAuth();
+  const { id } = useParams();
+  if (loading) return <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh' }}>Loading...</div>;
+  if (!user) return <Navigate to="/login" replace />;
+  const role = ['parent', 'student', 'teacher', 'head_teacher'].includes(user.role) ? user.role : 'student';
+  return <Navigate to={id ? classMomentDetailPath(role, id) : classMomentsFeedPath(role)} replace />;
+}
+
 function AppShell() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -252,6 +263,9 @@ function AppShell() {
                 <Route path="/parent/legacy" element={
                   <ProtectedRoute role="parent"><ParentDashboard /></ProtectedRoute>
                 } />
+                {/* Legacy notification links (/class-moments/:id) redirect to the role-aware page */}
+                <Route path="/class-moments" element={<MomentDeepLink />} />
+                <Route path="/class-moments/:id" element={<MomentDeepLink />} />
                 <Route path="/parent/class-moments" element={
                   <ProtectedRoute role="parent"><ClassMomentsPage backPath="/parent/dashboard" /></ProtectedRoute>
                 } />

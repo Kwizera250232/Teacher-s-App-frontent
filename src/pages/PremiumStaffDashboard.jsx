@@ -145,7 +145,7 @@ export default function PremiumStaffDashboard({ roleLabel = 'Teacher', basePath 
         unreadMsgs={unreadMsgs}
       />
 
-      <main className="premium-main">
+      <main className={`premium-main${activeTab === 'class-now' ? ' premium-main--showcase' : ''}`}>
         <nav className="premium-top-nav">
           <div className="welcome-section">
             <h1>
@@ -300,10 +300,10 @@ export default function PremiumStaffDashboard({ roleLabel = 'Teacher', basePath 
         )}
 
         {activeTab === 'class-now' && (
-          <>
+          <div className="cm-showcase-full">
             <OnlineNowStrip online={online} />
             <StaffClassNowPanel token={token} classes={classes} />
-          </>
+          </div>
         )}
 
         {activeTab === 'quiz-reports' && (

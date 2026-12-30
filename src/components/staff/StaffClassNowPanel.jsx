@@ -85,12 +85,12 @@ export default function StaffClassNowPanel({ token, classes }) {
       <div className="cm-staff-panel-head">
         <div>
           <h2 style={{ margin: 0, fontSize: '1.15rem', color: '#075e54' }}>
-            {isHeadTeacher ? '🏫 School Life' : '📸 Class Now'}
+            🏫 School Showcase
           </h2>
           <p className="phub-muted" style={{ margin: '6px 0 0', fontSize: 14 }}>
             {isHeadTeacher
               ? 'Share school moments with every parent — sports day, assemblies, big news.'
-              : 'WhatsApp-style updates for parents and students — like and react on each post.'}
+              : 'Show colleagues the amazing things happening in your class so they learn from you — parents and students see it too.'}
           </p>
         </div>
         <button

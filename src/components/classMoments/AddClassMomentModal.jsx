@@ -105,7 +105,7 @@ export default function AddClassMomentModal({
     <div className="cm-modal-overlay" onClick={busy ? undefined : onClose}>
       <div className="cm-modal cm-modal--moment" onClick={(ev) => ev.stopPropagation()}>
         <h2 style={{ margin: '0 0 4px', fontSize: '1.25rem', color: '#075e54' }}>
-          📸 {audience === 'school' ? 'Share a School Moment' : 'Share Class Moment'}
+          📸 {audience === 'school' ? 'Showcase the Whole School' : 'Showcase Your Class'}
         </h2>
         <p style={{ margin: '0 0 16px', color: '#64748b', fontSize: 14 }}>
           {audience === 'school'
