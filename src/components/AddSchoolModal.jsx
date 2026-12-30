@@ -1,7 +1,8 @@
 import { useState, useEffect, useMemo } from 'react';
 import { api } from '../api';
 
-export default function AddSchoolModal({ token, onClose, onDone }) {
+export default function AddSchoolModal({ token, role = 'teacher', currentSchoolName = '', onClose, onDone }) {
+  const isHt = role === 'head_teacher';
   const [schools, setSchools] = useState([]);
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState('');
@@ -33,10 +34,16 @@ export default function AddSchoolModal({ token, onClose, onDone }) {
         schoolId = String(created.id);
       }
       if (!schoolId) { setError('Pick a school or write a new one.'); setLoading(false); return; }
-      const res = await api.post('/admin/request-school', { school_id: schoolId }, token);
-      setPending(res.request);
-      setDone(res.message || 'Request sent! Waiting for the school admin to approve.');
-      if (onDone) setTimeout(onDone, 1800);
+      if (isHt) {
+        const res = await api.post('/admin/link-school', { school_id: schoolId }, token);
+        setDone(res.message || 'Your account is now linked to the school.');
+        if (onDone) setTimeout(() => onDone(res), 1400);
+      } else {
+        const res = await api.post('/admin/request-school', { school_id: schoolId }, token);
+        setPending(res.request);
+        setDone(res.message || 'Request sent! Waiting for the school admin to approve.');
+        if (onDone) setTimeout(() => onDone(res), 1800);
+      }
     } catch (e) {
       setError(e.message);
     } finally {
@@ -48,7 +55,7 @@ export default function AddSchoolModal({ token, onClose, onDone }) {
     <div className="modal-overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="modal" style={{ maxWidth: 520, maxHeight: '90vh', overflowY: 'auto' }}>
         <div className="modal-header">
-          <h2>🏫 Add School</h2>
+          <h2>🏫 {isHt ? 'Link your school' : (currentSchoolName ? 'Change school' : 'Add School')}</h2>
           <button className="modal-close" onClick={onClose}>&times;</button>
         </div>
 
@@ -57,18 +64,18 @@ export default function AddSchoolModal({ token, onClose, onDone }) {
             <div style={{ fontSize: 34, marginBottom: 8 }}>🏫</div>
             <p style={{ color: '#166534', fontWeight: 700 }}>{done}</p>
           </div>
-        ) : pending?.status === 'pending' ? (
+        ) : !isHt && pending?.status === 'pending' ? (
           <div style={{ padding: '16px 4px', textAlign: 'center' }}>
             <p style={{ color: '#92400e', fontWeight: 700 }}>Your request to join <strong>{pending.school_name}</strong> is waiting for approval.</p>
-          </div>
-        ) : pending?.status === 'approved' ? (
-          <div style={{ padding: '16px 4px', textAlign: 'center' }}>
-            <p style={{ color: '#166534', fontWeight: 700 }}>You are linked to <strong>{pending.school_name}</strong>.</p>
           </div>
         ) : (
           <>
             <p style={{ fontSize: 14, color: '#475569', marginBottom: 14 }}>
-              Pick your school from the list, or write a new one. The school admin approves your request.
+              {isHt
+                ? 'Pick your school from the list, or write a new one. Your account links instantly.'
+                : currentSchoolName
+                  ? `You are currently at ${currentSchoolName}. Pick a new school — its head teacher approves the move.`
+                  : 'Pick your school from the list, or write a new one. The school admin approves your request.'}
             </p>
             {!showNew && (
               <>
@@ -106,7 +113,7 @@ export default function AddSchoolModal({ token, onClose, onDone }) {
             )}
             {error && <div className="alert alert-error">{error}</div>}
             <button className="btn btn-primary btn-full" onClick={submit} disabled={loading}>
-              {loading ? 'Sending…' : 'Request to join school'}
+              {loading ? (isHt ? 'Linking…' : 'Sending…') : (isHt ? '🔗 Link this account' : 'Request to join school')}
             </button>
           </>
         )}

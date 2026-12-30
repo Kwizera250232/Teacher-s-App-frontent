@@ -7,6 +7,7 @@ import PremiumClassCard from '../components/PremiumClassCard';
 import CreateClassModal from '../components/CreateClassModal';
 import AddStudentsModal from '../components/AddStudentsModal';
 import AddSchoolModal from '../components/AddSchoolModal';
+import MySchoolCard from '../components/MySchoolCard';
 import ParentInvitesPickerModal from '../components/ParentInvitesPickerModal';
 import QuizTeacherShareInbox from '../components/QuizTeacherShareInbox';
 import NoteTeacherShareInbox from '../components/NoteTeacherShareInbox';
@@ -49,7 +50,7 @@ import '../components/StudentNotifications.css';
 import './PremiumDashboard.css';
 
 export default function PremiumStaffDashboard({ roleLabel = 'Teacher', basePath = '/teacher' }) {
-  const { user, token, logout } = useAuth();
+  const { user, token, logout, updateUser } = useAuth();
   const isHT = roleLabel === 'Head Teacher';
   const [searchParams] = useSearchParams();
   const [activeTab, setActiveTab] = useState(() => searchParams.get('tab') || (isHT ? 'overview' : 'classes'));
@@ -500,6 +501,7 @@ export default function PremiumStaffDashboard({ roleLabel = 'Teacher', basePath 
         {activeTab === 'settings' && (
           <div style={{ padding: '8px 0' }}>
             <h2 style={{ fontSize: 22, color: '#111827', marginBottom: 16 }}>⚙ Settings</h2>
+            <MySchoolCard />
             <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
               <Link to="/profile" className="premium-action-button">👤 My Profile</Link>
               <Link to="/messages" className="premium-action-button">💬 Messages</Link>
@@ -548,8 +550,17 @@ export default function PremiumStaffDashboard({ roleLabel = 'Teacher', basePath 
       {showAddSchool && (
         <AddSchoolModal
           token={token}
+          role={user?.role}
+          currentSchoolName={user?.school_name || ''}
           onClose={() => setShowAddSchool(false)}
-          onDone={() => setShowAddSchool(false)}
+          onDone={async (res) => {
+            setShowAddSchool(false);
+            if (res?.school_id) {
+              updateUser({ ...user, school_id: res.school_id, school_name: res.school_name });
+            } else {
+              try { const me = await api.get('/auth/me', token); if (me?.user) updateUser(me.user); } catch {}
+            }
+          }}
         />
       )}
       {showAddStudents && (
