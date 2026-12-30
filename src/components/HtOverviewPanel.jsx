@@ -118,7 +118,7 @@ function StandingsSection({ token }) {
       {/* Class standings */}
       {classes.length > 0 && (
         <div style={{ border: '1px solid #e2e8f0', borderRadius: 12, padding: 14, background: '#fff' }}>
-          <h3 style={{ margin: '0 0 4px', fontSize: 15 }}>🏆 Class standings — marks entered by teachers</h3>
+          <h3 style={{ margin: '0 0 4px', fontSize: 15 }}>🏆 Class standings — CAT & exam marks entered by teachers</h3>
           <p style={{ margin: '0 0 10px', fontSize: 12, color: '#94a3b8' }}>Ranked by class average. Tap-free overview — top 3 students shown per class.</p>
           {classes.map((c, i) => (
             <div key={c.id} style={{ padding: '10px 4px', borderTop: i ? '1px solid #f1f5f9' : 'none' }}>
@@ -155,8 +155,8 @@ function StandingsSection({ token }) {
       {/* School top students */}
       {tops.length > 0 && (
         <div style={{ border: '1px solid #e2e8f0', borderRadius: 12, padding: 14, background: '#fff' }}>
-          <h3 style={{ margin: '0 0 4px', fontSize: 15 }}>🌟 Best students in UClass marks</h3>
-          <p style={{ margin: '0 0 10px', fontSize: 12, color: '#94a3b8' }}>Top 10 across the whole school (average of all their marked classes).</p>
+          <h3 style={{ margin: '0 0 4px', fontSize: 15 }}>🌟 Best students — CAT & exam marks</h3>
+          <p style={{ margin: '0 0 10px', fontSize: 12, color: '#94a3b8' }}>Top 10 current students, from CAT and exam marks added by teachers (average across their classes).</p>
           {tops.map((s, i) => (
             <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 4px', borderTop: i ? '1px solid #f1f5f9' : 'none', fontSize: 13 }}>
               <span style={{ fontSize: 16, width: 30, textAlign: 'center' }}>{['🥇', '🥈', '🥉'][i] || `${i + 1}.`}</span>
