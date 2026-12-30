@@ -7,6 +7,7 @@ import {
   normalizeReactionEmoji,
 } from '../../utils/momentReactions';
 import ClassMomentShareButton from './ClassMomentShareButton';
+import ClassMomentComments from './ClassMomentComments';
 
 const QUICK_EMOJI = ['❤️', '👍', '😂', '😮', '😢', '🙏', '👏', '🔥'];
 
@@ -17,6 +18,8 @@ export default function ClassMomentReactions({
   disabled = false,
 }) {
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [commentsOpen, setCommentsOpen] = useState(false);
+  const [commentCount, setCommentCount] = useState(moment.comment_count || 0);
   const [busy, setBusy] = useState(false);
   const reactions = moment.reactions || { counts: {}, mine: null, people: [], total: 0 };
   const counts = reactions.counts || {};
@@ -69,10 +72,25 @@ export default function ClassMomentReactions({
 
   return (
     <div className="cm-soc-reactions">
-      {total > 0 && (
+      {(total > 0 || commentCount > 0) && (
         <div className="cm-soc-reaction-tally" aria-label={`${total} reactions`}>
-          <span className="cm-soc-reaction-tally__icons">{summaryEmojis.join('')}</span>
-          <span className="cm-soc-reaction-tally__count">{total}</span>
+          {total > 0 && (
+            <>
+              <span className="cm-soc-reaction-tally__icons">{summaryEmojis.join('')}</span>
+              <span className="cm-soc-reaction-tally__count">{total}</span>
+            </>
+          )}
+          {commentCount > 0 && (
+            <span
+              className="cm-soc-reaction-tally__comments"
+              role="button"
+              tabIndex={0}
+              onClick={() => setCommentsOpen((o) => !o)}
+              onKeyDown={(e) => e.key === 'Enter' && setCommentsOpen((o) => !o)}
+            >
+              {commentCount} comment{commentCount === 1 ? '' : 's'}
+            </span>
+          )}
         </div>
       )}
 
@@ -102,8 +120,28 @@ export default function ClassMomentReactions({
           </span>
           React
         </button>
+        <button
+          type="button"
+          className={`cm-soc-action${commentsOpen ? ' cm-soc-action--active' : ''}`}
+          aria-expanded={commentsOpen}
+          aria-label="Comments"
+          onClick={() => setCommentsOpen((o) => !o)}
+        >
+          <span className="cm-soc-action__icon" aria-hidden>
+            💬
+          </span>
+          Comment
+        </button>
         <ClassMomentShareButton moment={moment} token={token} />
       </div>
+
+      {commentsOpen && (
+        <ClassMomentComments
+          moment={moment}
+          token={token}
+          onCountChange={(id, n) => setCommentCount(n)}
+        />
+      )}
 
       {pickerOpen && (
         <div className="cm-soc-emoji-tray" role="toolbar" aria-label="Choose reaction">

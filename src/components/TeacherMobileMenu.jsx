@@ -18,6 +18,7 @@ export default function TeacherMobileMenu({ user, roleLabel, hubTab, onTabChange
         { id: 'reports', icon: '📁', label: 'Reports' },
         { id: 'attendance', icon: '✅', label: 'Attendance' },
         { id: 'report-cards', icon: '📋', label: 'Report Cards', path: '/head-teacher/report-cards' },
+        { id: 'class-now', icon: '📸', label: 'School Life' },
         { id: 'school', icon: '🏫', label: 'School' },
         { id: 'chats', icon: '💬', label: 'Chats' },
         { id: 'settings', icon: '⚙️', label: 'Settings' },

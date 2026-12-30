@@ -14,6 +14,7 @@ function isStalePending(m) {
 
 export default function StaffClassNowPanel({ token, classes }) {
   const { user } = useAuth();
+  const isHeadTeacher = ['head_teacher', 'admin'].includes(user?.role);
   const [moments, setMoments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showAdd, setShowAdd] = useState(false);
@@ -70,7 +71,7 @@ export default function StaffClassNowPanel({ token, classes }) {
 
   const canDelete = (m) => {
     const id = momentIdNum(m.id);
-    return id && (user?.role === 'admin' || m.teacher_id === user?.id);
+    return id && (user?.role === 'admin' || m.teacher_id === user?.id || (isHeadTeacher && m.school_wide));
   };
 
   const patchReactions = (momentId, reactions) => {
@@ -83,22 +84,26 @@ export default function StaffClassNowPanel({ token, classes }) {
     <section className="cm-staff-panel cm-wa-panel">
       <div className="cm-staff-panel-head">
         <div>
-          <h2 style={{ margin: 0, fontSize: '1.15rem', color: '#075e54' }}>📸 Class Now</h2>
+          <h2 style={{ margin: 0, fontSize: '1.15rem', color: '#075e54' }}>
+            {isHeadTeacher ? '🏫 School Life' : '📸 Class Now'}
+          </h2>
           <p className="phub-muted" style={{ margin: '6px 0 0', fontSize: 14 }}>
-            WhatsApp-style updates for parents and students — like and react on each post.
+            {isHeadTeacher
+              ? 'Share school moments with every parent — sports day, assemblies, big news.'
+              : 'WhatsApp-style updates for parents and students — like and react on each post.'}
           </p>
         </div>
         <button
           type="button"
           className="btn btn-primary"
-          disabled={!classes?.length}
+          disabled={!classes?.length && !isHeadTeacher}
           onClick={() => setShowAdd(true)}
         >
-          + Add Class Moment
+          {isHeadTeacher ? '+ Share a Moment' : '+ Add Class Moment'}
         </button>
       </div>
 
-      {!classes?.length ? (
+      {!classes?.length && !isHeadTeacher ? (
         <p className="phub-muted">Create or open a class first, then share a moment.</p>
       ) : loading ? (
         <p className="cm-wa-empty">Loading moments…</p>

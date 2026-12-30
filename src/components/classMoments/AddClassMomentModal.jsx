@@ -14,6 +14,8 @@ export default function AddClassMomentModal({
 }) {
   const { user: me } = useAuth();
   const fileInputRef = useRef(null);
+  const canPostSchoolWide = ['head_teacher', 'admin'].includes(me?.role);
+  const [audience, setAudience] = useState('class'); // 'class' | 'school'
   const [classId, setClassId] = useState(classes[0]?.id ? String(classes[0].id) : '');
   const [description, setDescription] = useState('');
   const [files, setFiles] = useState([]);
@@ -55,7 +57,8 @@ export default function AddClassMomentModal({
   const publish = async (e) => {
     e.preventDefault();
     if (busy) return;
-    if (!classId) {
+    const schoolWide = audience === 'school';
+    if (!schoolWide && !classId) {
       setError('Select a class.');
       return;
     }
@@ -69,7 +72,8 @@ export default function AddClassMomentModal({
     }
 
     const fd = new FormData();
-    fd.append('class_id', classId);
+    if (schoolWide) fd.append('school_wide', '1');
+    else fd.append('class_id', classId);
     fd.append('description', description.trim());
     files.forEach((f) => fd.append('photos', f, f.name || 'photo.jpg'));
 
@@ -101,11 +105,12 @@ export default function AddClassMomentModal({
     <div className="cm-modal-overlay" onClick={busy ? undefined : onClose}>
       <div className="cm-modal cm-modal--moment" onClick={(ev) => ev.stopPropagation()}>
         <h2 style={{ margin: '0 0 4px', fontSize: '1.25rem', color: '#075e54' }}>
-          📸 Share Class Moment
+          📸 {audience === 'school' ? 'Share a School Moment' : 'Share Class Moment'}
         </h2>
         <p style={{ margin: '0 0 16px', color: '#64748b', fontSize: 14 }}>
-          Photos appear in a beautiful feed for parents and students — like WhatsApp images in a
-          Facebook-style post.
+          {audience === 'school'
+            ? 'Every parent and student in the school will see this post — sports day, assemblies, big moments.'
+            : 'Photos appear in a beautiful feed for parents and students — like WhatsApp images in a Facebook-style post.'}
         </p>
         {error && <div className="alert alert-error">{error}</div>}
         {preparing && (
@@ -119,22 +124,47 @@ export default function AddClassMomentModal({
           </p>
         )}
         <form onSubmit={publish}>
-          <label className="form-group">
-            Class
-            <select
-              value={classId}
-              onChange={(ev) => setClassId(ev.target.value)}
-              required
-              disabled={busy}
-              style={{ width: '100%', padding: '10px 12px', borderRadius: 10 }}
-            >
-              {classes.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          {canPostSchoolWide && (
+            <div className="form-group">
+              <span className="cm-file-label">Audience</span>
+              <div className="cm-audience-toggle">
+                <button
+                  type="button"
+                  className={`cm-audience-opt${audience === 'class' ? ' active' : ''}`}
+                  onClick={() => setAudience('class')}
+                  disabled={busy}
+                >
+                  📚 A class
+                </button>
+                <button
+                  type="button"
+                  className={`cm-audience-opt cm-audience-opt--school${audience === 'school' ? ' active' : ''}`}
+                  onClick={() => setAudience('school')}
+                  disabled={busy}
+                >
+                  🏫 Whole school
+                </button>
+              </div>
+            </div>
+          )}
+          {audience === 'class' && (
+            <label className="form-group">
+              Class
+              <select
+                value={classId}
+                onChange={(ev) => setClassId(ev.target.value)}
+                required
+                disabled={busy}
+                style={{ width: '100%', padding: '10px 12px', borderRadius: 10 }}
+              >
+                {classes.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <div className="form-group">
             <span className="cm-file-label">Photos or videos (1–10)</span>
             <p className="cm-file-hint">JPG, PNG, WEBP, GIF, or short videos (MP4, MOV).</p>

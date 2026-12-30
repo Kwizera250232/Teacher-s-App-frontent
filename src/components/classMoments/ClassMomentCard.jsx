@@ -41,7 +41,9 @@ export default function ClassMomentCard({
         <div className="cm-soc-post__meta">
           <strong className="cm-soc-post__name">{moment.teacher_name}</strong>
           <div className="cm-soc-post__sub">
-            {moment.class_name ? (
+            {moment.school_wide ? (
+              <span className="cm-soc-pill cm-soc-pill--school">🏫 Whole school</span>
+            ) : moment.class_name ? (
               <span className="cm-soc-pill">{moment.class_name}</span>
             ) : null}
             <time className="cm-soc-time">{formatMomentWhen(moment.published_at)}</time>
@@ -82,7 +84,7 @@ export default function ClassMomentCard({
               </div>
             )}
             <span className="cm-soc-media-badge" aria-hidden>
-              📸 Class moment
+              {moment.school_wide ? '🏫 School moment' : '📸 Class moment'}
             </span>
           </div>
         </div>

@@ -1320,3 +1320,207 @@
 .cm-soc-action--share {
   margin-left: auto;
 }
+
+/* ============ School-wide moments + comments + social polish ============ */
+
+/* Educational font stack on the social card — clean, readable, modern */
+.cm-soc-post {
+  font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+  border-radius: 18px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 8px 24px rgba(15, 23, 42, 0.07);
+  border: 1px solid rgba(15, 23, 42, 0.07);
+}
+
+.cm-soc-post__name {
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.cm-soc-post__caption {
+  font-weight: 500;
+  color: #1e293b;
+  letter-spacing: -0.005em;
+}
+
+/* School-wide badge — indigo school color instead of class green */
+.cm-soc-pill--school {
+  background: linear-gradient(135deg, #e0e7ff, #c7d2fe);
+  color: #3730a3;
+}
+
+/* Audience toggle in the post modal */
+.cm-audience-toggle {
+  display: flex;
+  gap: 8px;
+}
+.cm-audience-opt {
+  flex: 1;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1.5px solid #e2e8f0;
+  background: #fff;
+  font-weight: 700;
+  font-size: 13.5px;
+  color: #475569;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.cm-audience-opt.active {
+  border-color: #075e54;
+  background: #f0fdf9;
+  color: #075e54;
+}
+.cm-audience-opt--school.active {
+  border-color: #4338ca;
+  background: #eef2ff;
+  color: #3730a3;
+}
+
+/* Like button — heart pops on tap */
+.cm-soc-action--active {
+  color: #e11d48 !important;
+  font-weight: 700;
+}
+.cm-soc-action--active .cm-soc-action__icon {
+  animation: cmHeartPop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes cmHeartPop {
+  0% { transform: scale(0.6); }
+  55% { transform: scale(1.35); }
+  100% { transform: scale(1); }
+}
+
+/* Comment count link in the tally */
+.cm-soc-reaction-tally__comments {
+  margin-left: auto;
+  font-weight: 600;
+  color: #65676b;
+  cursor: pointer;
+  font-size: 13px;
+}
+.cm-soc-reaction-tally__comments:hover {
+  text-decoration: underline;
+  color: #3730a3;
+}
+
+/* Comment thread */
+.cm-comments {
+  border-top: 1px solid #f1f5f9;
+  padding: 10px 10px 8px;
+  background: #fff;
+}
+.cm-comments__list {
+  max-height: 260px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.cm-comments__empty {
+  margin: 4px 6px;
+  font-size: 13px;
+  color: #94a3b8;
+}
+.cm-comment {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.cm-comment__avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+.cm-comment__bubble {
+  background: #f1f5f9;
+  border-radius: 14px;
+  padding: 7px 12px;
+  min-width: 0;
+  flex: 1;
+}
+.cm-comment__bubble p {
+  margin: 2px 0 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: #1e293b;
+  word-break: break-word;
+  white-space: pre-wrap;
+}
+.cm-comment__head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.cm-comment__head strong {
+  font-size: 12.5px;
+  color: #0f172a;
+}
+.cm-comment__head time {
+  font-size: 11px;
+  color: #94a3b8;
+}
+.cm-comment__role {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  color: #475569;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.cm-comment__role--head_teacher { background: #e0e7ff; color: #3730a3; }
+.cm-comment__role--teacher { background: #dcf8c6; color: #075e54; }
+.cm-comment__role--parent { background: #fef3c7; color: #92400e; }
+.cm-comment__del {
+  margin-left: auto;
+  border: none;
+  background: transparent;
+  color: #cbd5e1;
+  font-size: 15px;
+  cursor: pointer;
+  line-height: 1;
+  padding: 0 2px;
+}
+.cm-comment__del:hover { color: #ef4444; }
+.cm-comments__error {
+  margin: 4px 6px;
+  font-size: 12.5px;
+  color: #dc2626;
+}
+.cm-comments__form {
+  display: flex;
+  gap: 8px;
+}
+.cm-comments__form input {
+  flex: 1;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 999px;
+  padding: 9px 16px;
+  font-size: 13.5px;
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+.cm-comments__form input:focus {
+  border-color: #075e54;
+}
+.cm-comments__form button {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: none;
+  background: #075e54;
+  color: #fff;
+  font-size: 15px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.12s ease, background 0.15s ease;
+}
+.cm-comments__form button:hover:not(:disabled) { background: #0a7d70; transform: scale(1.06); }
+.cm-comments__form button:disabled { opacity: 0.45; cursor: default; }
