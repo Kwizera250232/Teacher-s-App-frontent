@@ -357,3 +357,13 @@
   border-color: #fde68a;
   color: #92400e;
 }
+
+/* Two-column feature lists inside plan cards — keeps pay box above the fold */
+@media (min-width: 701px) {
+  .plan-card-features {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px 14px;
+  }
+  .plan-card-features li { margin-bottom: 0; font-size: 11.5px; padding-left: 16px; }
+}
