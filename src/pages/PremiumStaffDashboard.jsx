@@ -19,6 +19,7 @@ import StaffClassNowPanel from '../components/staff/StaffClassNowPanel';
 import StaffInyandikoDashboard from '../components/staff/StaffInyandikoDashboard';
 import SchoolRequestsPanel from '../components/SchoolRequestsPanel';
 import SubscriptionCard from '../components/SubscriptionCard';
+import HtPaywallOverlay from '../components/HtPaywallOverlay';
 import HtSubscriptionPanel from '../components/HtSubscriptionPanel';
 import { subscriptionApi } from '../api/subscription';
 import SchoolHubPanel from '../components/staff/SchoolHubPanel';
@@ -89,6 +90,17 @@ export default function PremiumStaffDashboard({ roleLabel = 'Teacher', basePath 
   // Premium tabs show the paywall card when the school's plan is inactive
   const premiumLocked = isHeadTeacher && subscription != null && subscription.active === false;
   const [paywallOpen, setPaywallOpen] = useState(false);
+  const [forcedPaywall, setForcedPaywall] = useState(false);
+
+  // Hard paywall: ~2s after an HT signs in, an inactive plan covers the whole app
+  useEffect(() => {
+    if (!isHeadTeacher || subscription == null || subscription.active) {
+      setForcedPaywall(false);
+      return undefined;
+    }
+    const t = setTimeout(() => setForcedPaywall(true), 2000);
+    return () => clearTimeout(t);
+  }, [isHeadTeacher, subscription]);
   const PREMIUM_TAB_FEATURES = { reports: 'Reports & report cards', attendance: 'Attendance cockpit' };
   const premiumTabIds = Object.keys(PREMIUM_TAB_FEATURES);
 
@@ -502,27 +514,27 @@ export default function PremiumStaffDashboard({ roleLabel = 'Teacher', basePath 
           </div>
         )}
 
+        {/* Login paywall — covers everything ~2s after sign-in until the school pays */}
+        {forcedPaywall && (
+          <HtPaywallOverlay
+            subscription={subscription}
+            token={token}
+            onActivated={(sub) => { setSubscription(sub); setForcedPaywall(false); }}
+          />
+        )}
+
         {/* Paywall — pops in front of everything when a locked Premium tab is pressed */}
-        {(paywallOpen || (premiumLocked && PREMIUM_TAB_FEATURES[activeTab])) && (
-          <div className="sub-paywall-overlay" role="dialog" aria-modal="true">
-            <button
-              type="button"
-              className="sub-paywall-close"
-              aria-label="Close"
-              onClick={() => {
-                setPaywallOpen(false);
-                if (PREMIUM_TAB_FEATURES[activeTab]) setActiveTab('overview');
-              }}
-            >
-              ✕
-            </button>
-            <SubscriptionCard
-              subscription={subscription}
-              token={token}
-              feature={PREMIUM_TAB_FEATURES[activeTab]}
-              onActivated={(sub) => { setSubscription(sub); setPaywallOpen(false); }}
-            />
-          </div>
+        {!forcedPaywall && (paywallOpen || (premiumLocked && PREMIUM_TAB_FEATURES[activeTab])) && (
+          <HtPaywallOverlay
+            closable
+            subscription={subscription}
+            token={token}
+            onClose={() => {
+              setPaywallOpen(false);
+              if (PREMIUM_TAB_FEATURES[activeTab]) setActiveTab('overview');
+            }}
+            onActivated={(sub) => { setSubscription(sub); setPaywallOpen(false); }}
+          />
         )}
       </main>
 

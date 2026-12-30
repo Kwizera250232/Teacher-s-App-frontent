@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { subscriptionApi, formatRwf } from '../api/subscription';
-import SubscriptionCard from './SubscriptionCard';
+import PremiumPlanCards from './PremiumPlanCards';
 
 function fmtDate(d) {
   if (!d) return '—';
@@ -24,13 +24,14 @@ export default function HtSubscriptionPanel({ token, subscription, onActivated }
   const sub = subscription;
 
   return (
-    <div style={{ padding: '8px 0', maxWidth: 720 }}>
+    <div style={{ padding: '8px 0', maxWidth: 860 }}>
       <h2 style={{ margin: '0 0 6px', fontSize: 22, color: '#111827' }}>💳 Subscription</h2>
       <p style={{ margin: '0 0 18px', color: '#6b7280', fontSize: 14 }}>
-        One plan — every feature for your school. Pay with MTN MoMo and it activates instantly.
+        One plan — every feature for your school. Pay with MTN MoMo and it activates instantly;
+        paying while active books the next year on top of the remaining days.
       </p>
 
-      <SubscriptionCard
+      <PremiumPlanCards
         subscription={sub}
         token={token}
         onActivated={onActivated}
