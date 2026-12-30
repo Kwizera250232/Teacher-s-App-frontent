@@ -8,6 +8,7 @@ const FEATURES = [
   'Staff analytics & smart leave inbox',
   'Staff roll call',
   'School-wide Showcase to every parent',
+  'Your school events & announcements covered on Umunsi.com media',
   'Students can even study at home with UCLASS — supported by their teachers',
 ];
 
