@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 
-export default function PremiumSidebar({ user, activeTab, onTabChange, onLogout, basePath = '/teacher', unreadMsgs = 0 }) {
+export default function PremiumSidebar({ user, activeTab, onTabChange, onLogout, basePath = '/teacher', unreadMsgs = 0, lockedTabs = [] }) {
   const isHeadTeacher = user?.role === 'head_teacher';
   // HT gets a school-management menu — clean, not the teacher's classroom tools.
   const sidebarItems = isHeadTeacher
@@ -53,6 +53,9 @@ export default function PremiumSidebar({ user, activeTab, onTabChange, onLogout,
             >
               <span className="sidebar-icon">{item.icon}</span>
               <span className="sidebar-label">{item.label}</span>
+              {lockedTabs.includes(item.id) && (
+                <span style={{ marginLeft: 'auto', fontSize: 11 }} title="Premium">🔒</span>
+              )}
               {item.id === 'chats' && unreadMsgs > 0 && (
                 <span style={{ marginLeft: 'auto', background: '#ef4444', color: '#fff', borderRadius: 999, fontSize: 11, fontWeight: 700, padding: '1px 7px', minWidth: 20, textAlign: 'center' }}>{unreadMsgs > 99 ? '99+' : unreadMsgs}</span>
               )}
@@ -66,6 +69,9 @@ export default function PremiumSidebar({ user, activeTab, onTabChange, onLogout,
             >
               <span className="sidebar-icon">{item.icon}</span>
               <span className="sidebar-label">{item.label}</span>
+              {lockedTabs.includes(item.id) && (
+                <span style={{ marginLeft: 'auto', fontSize: 11 }} title="Premium">🔒</span>
+              )}
               {item.id === 'chats' && unreadMsgs > 0 && (
                 <span style={{ marginLeft: 'auto', background: '#ef4444', color: '#fff', borderRadius: 999, fontSize: 11, fontWeight: 700, padding: '1px 7px', minWidth: 20, textAlign: 'center' }}>{unreadMsgs > 99 ? '99+' : unreadMsgs}</span>
               )}
