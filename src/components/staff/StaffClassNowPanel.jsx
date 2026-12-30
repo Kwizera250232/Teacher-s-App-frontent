@@ -23,6 +23,7 @@ export default function StaffClassNowPanel({ token, classes }) {
   const [composerText, setComposerText] = useState('');
   const [pinnedAnns, setPinnedAnns] = useState([]);
   const [classStatus, setClassStatus] = useState(null);
+  const [meAvatar, setMeAvatar] = useState('');
   const [deletingId, setDeletingId] = useState(null);
   const loadFeedRef = useRef(null);
 
@@ -42,6 +43,9 @@ export default function StaffClassNowPanel({ token, classes }) {
 
   useEffect(() => {
     loadFeed();
+    api.get('/auth/me', token)
+      .then((d) => setMeAvatar(d?.user?.avatar_url || d?.user?.avatar_path || ''))
+      .catch(() => {});
     api.get('/parent/school/announcements', token)
       .then((rows) => setPinnedAnns((Array.isArray(rows) ? rows : []).filter((a) => a.is_pinned).slice(0, 3)))
       .catch(() => {});
@@ -137,7 +141,7 @@ export default function StaffClassNowPanel({ token, classes }) {
       {canPost && (
         <div className="cm-composer">
           <div className="cm-composer__input">
-            <MomentAvatar name={user?.name} avatarPath={user?.avatar_url || user?.avatar_path} size={38} />
+            <MomentAvatar name={user?.name} avatarPath={meAvatar || user?.avatar_url || user?.avatar_path} size={38} />
             <input
               type="text"
               placeholder={`Share a classroom moment with ${scopeName}…`}

@@ -1790,3 +1790,25 @@ button.cm-tally-item--comments:hover { color: #0f766e; }
 
 .cm-soc-action.cm-pill { flex: 0 0 auto; justify-content: center; }
 .cm-soc-action.cm-pill:hover:not(:disabled) { background: #e2e8f0; }
+
+/* Comment threads: replies + likes */
+.cm-thread { margin-bottom: 4px; }
+.cm-comment--reply { margin-left: 42px; margin-top: 6px; }
+.cm-comment__body { flex: 1; min-width: 0; }
+.cm-comment__actions {
+  display: flex; align-items: center; gap: 12px;
+  padding: 2px 8px 4px; font-size: 11.5px; color: #94a3b8;
+}
+.cm-comment__act {
+  background: none; border: none; padding: 0; cursor: pointer;
+  font-size: 11.5px; font-weight: 700; color: #64748b;
+  display: inline-flex; align-items: center; gap: 4px;
+}
+.cm-comment__act:hover { color: #15803d; }
+.cm-comment__act--liked { color: #e0245e; }
+.cm-comments__form--reply { margin-left: 42px; margin-top: 6px; }
+.cm-reply-cancel {
+  width: 30px; height: 30px; border-radius: 50%; border: none;
+  background: #f1f5f9; color: #64748b; font-size: 15px; cursor: pointer;
+}
+.cm-reply-cancel:hover { background: #e2e8f0; }
