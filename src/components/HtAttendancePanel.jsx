@@ -15,6 +15,12 @@ const LR_STATUS = {
   rejected: { label: 'Rejected', color: '#dc2626', bg: '#fef2f2', border: '#fca5a5' },
   explanation: { label: 'Waiting reply', color: '#2563eb', bg: '#eff6ff', border: '#93c5fd' },
 };
+const LT_ICON = { sick: '🤒', wedding: '💍', family: '👨‍👩‍👧', emergency: '🚨', study: '📚', personal: '🧍', other: '✏️' };
+const AI_STYLE = {
+  approve: { color: '#16a34a', bg: '#f0fdf4', border: '#86efac' },
+  review: { color: '#d97706', bg: '#fffbeb', border: '#fcd34d' },
+  caution: { color: '#dc2626', bg: '#fef2f2', border: '#fca5a5' },
+};
 const chip = (color, bg, border) => ({
   padding: '3px 10px', borderRadius: 999, fontSize: 12, fontWeight: 700,
   color, background: bg, border: `1px solid ${border}`,
@@ -205,14 +211,59 @@ export default function HtAttendancePanel({ token, onError, onSuccess }) {
               {leave.requests.map((r) => {
                 const st = LR_STATUS[r.status];
                 const deciding = noteFor?.id === r.id;
+                const affected = Array.isArray(r.affected_classes) ? r.affected_classes : [];
+                const ai = r.ai;
+                const aiStyle = ai ? AI_STYLE[ai.verdict] : null;
+                const reqDays = Math.round((new Date(r.to_date) - new Date(r.from_date)) / 86400000) + 1;
                 return (
                   <div key={r.id} style={card}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
                       <strong style={{ fontSize: 14 }}>{r.teacher_name}</strong>
-                      <span style={{ fontSize: 13, color: '#374151' }}>{r.from_date} → {r.to_date}</span>
+                      <span style={{ fontSize: 13 }}>
+                        {LT_ICON[r.leave_type] || '✏️'} {r.from_date} → {r.to_date} · {reqDays} day{reqDays > 1 ? 's' : ''}
+                      </span>
                       <span style={chip(st.color, st.bg, st.border)}>{st.label}</span>
                       {r.decided_by_name && <span style={{ fontSize: 12, color: '#9ca3af' }}>by {r.decided_by_name}</span>}
                     </div>
+                    {affected.length > 0 && (
+                      <div style={{ marginTop: 6, fontSize: 12, color: '#6b7280' }}>
+                        📚 Will miss: {affected.map((c) => c.name).join(', ')}
+                      </div>
+                    )}
+
+                    {/* AI analysis — explains itself with the factors it weighed */}
+                    {ai && (
+                      <div style={{ marginTop: 10, border: `1.5px solid ${aiStyle.border}`, background: aiStyle.bg, borderRadius: 12, padding: '10px 14px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+                          <span style={{ fontSize: 20, fontWeight: 800, color: aiStyle.color }}>{ai.score}%</span>
+                          <div style={{ flex: 1, minWidth: 140 }}>
+                            <div style={{ height: 6, borderRadius: 99, background: '#fff' }}>
+                              <div style={{ width: `${ai.score}%`, height: '100%', borderRadius: 99, background: aiStyle.color }} />
+                            </div>
+                          </div>
+                          <span style={{ fontSize: 12, fontWeight: 700, color: aiStyle.color }}>🤖 {ai.verdict_label}</span>
+                        </div>
+                        <div style={{ marginTop: 8, fontSize: 12, color: '#374151' }}>
+                          {ai.factors.map((f, i) => (
+                            <span key={i} style={{ display: 'inline-block', marginRight: 10 }}>
+                              {f.delta > 0 ? '▲' : f.delta < 0 ? '▼' : '•'} {f.text}
+                            </span>
+                          ))}
+                        </div>
+                        <div style={{ marginTop: 8, fontSize: 13, fontStyle: 'italic', color: '#4b5563' }}>
+                          💬 “{ai.suggested_comment}”
+                          {(r.status === 'pending' || r.status === 'explanation') && (
+                            <button
+                              type="button"
+                              style={{ marginLeft: 8, fontSize: 11, fontWeight: 700, color: '#4338ca', background: 'none', border: 'none', cursor: 'pointer', textDecoration: 'underline' }}
+                              onClick={() => { setNoteFor({ id: r.id, action: 'approved' }); setNote(ai.suggested_comment); }}
+                            >
+                              use as comment
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    )}
                     <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 6 }}>
                       {(r.messages || []).map((m, i) => (
                         <div key={i} style={{
