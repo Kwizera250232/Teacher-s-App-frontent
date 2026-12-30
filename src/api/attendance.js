@@ -14,6 +14,7 @@ export const attendanceApi = {
 
   // HT — school
   overview: (date, token) => api.get(`${BASE}/school/overview${date ? `?date=${date}` : ''}`, token),
+  month: (month, token) => api.get(`${BASE}/school/month${month ? `?month=${month}` : ''}`, token),
   staffRoll: (date, token) => api.get(`${BASE}/staff/roll${date ? `?date=${date}` : ''}`, token),
   saveStaffRoll: (body, token) => api.post(`${BASE}/staff/roll`, body, token),
 

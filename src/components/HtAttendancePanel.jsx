@@ -38,6 +38,10 @@ export default function HtAttendancePanel({ token, onError, onSuccess, basePath 
   const [leave, setLeave] = useState(null);
   const [analytics, setAnalytics] = useState(null);
   const [analyticsPeriod, setAnalyticsPeriod] = useState('term');
+  const [month, setMonth] = useState(todayStr().slice(0, 7));
+  const [monthData, setMonthData] = useState(null);
+
+  const dayLabel = (d) => new Date(`${d}T00:00:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' });
   const [noteFor, setNoteFor] = useState(null); // { id, action }
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
@@ -63,8 +67,13 @@ export default function HtAttendancePanel({ token, onError, onSuccess, basePath 
     try { setAnalytics(await attendanceApi.leaveAnalytics(analyticsPeriod, token)); } catch (e) { onError?.(e.message); }
   }, [analyticsPeriod, token, onError]);
 
-  useEffect(() => { if (view === 'staff') loadStaff(); if (view === 'leave') loadLeave(); if (view === 'analytics') loadAnalytics(); }, [view, loadStaff, loadLeave, loadAnalytics]);
+  const loadMonth = useCallback(async () => {
+    try { setMonthData(await attendanceApi.month(month, token)); } catch (e) { onError?.(e.message); }
+  }, [month, token, onError]);
+
+  useEffect(() => { if (view === 'staff') loadStaff(); if (view === 'leave') loadLeave(); if (view === 'analytics') loadAnalytics(); if (view === 'month') loadMonth(); }, [view, loadStaff, loadLeave, loadAnalytics, loadMonth]);
   useEffect(() => { if (view === 'analytics') loadAnalytics(); }, [analyticsPeriod]); // eslint-disable-line
+  useEffect(() => { if (view === 'month') loadMonth(); }, [month]); // eslint-disable-line
 
   const cycle = (sid) => setMarks((m) => {
     const i = CYCLE.indexOf(m[sid] || 'present');
@@ -110,9 +119,13 @@ export default function HtAttendancePanel({ token, onError, onSuccess, basePath 
         <h2 style={{ fontSize: 22, color: '#111827', margin: 0 }}>✅ Attendance & Leave</h2>
         <input type="date" value={date} max={todayStr()} onChange={(e) => setDate(e.target.value)}
           style={{ marginLeft: 'auto', padding: '8px 10px', borderRadius: 10, border: '1px solid #e5e7eb', fontSize: 14 }} />
+        <span style={{ fontSize: 13, fontWeight: 600, color: date === todayStr() ? '#16a34a' : '#d97706' }}>
+          {dayLabel(date)}{date === todayStr() ? ' · today' : ' · past day'}
+        </span>
       </div>
       <div style={{ display: 'flex', gap: 6, marginBottom: 14, flexWrap: 'wrap' }}>
         {tabBtn('overview', '🏫 School today')}
+        {tabBtn('month', '📅 Month')}
         {tabBtn('staff', '👩‍🏫 Staff roll')}
         {tabBtn('leave', '🏖️ Leave requests', view === 'leave' ? 0 : pendingCount)}
         {tabBtn('analytics', '📊 Staff analytics')}
@@ -362,6 +375,77 @@ export default function HtAttendancePanel({ token, onError, onSuccess, basePath 
               })}
             </div>
           )}
+        </>
+      )}
+
+      {view === 'month' && (
+        <>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
+            <button type="button" className="btn btn-secondary btn-sm"
+              onClick={() => { const d = new Date(`${month}-01T00:00:00`); d.setMonth(d.getMonth() - 1); setMonth(d.toISOString().slice(0, 7)); }}>‹</button>
+            <strong style={{ fontSize: 15 }}>
+              {new Date(`${month}-01T00:00:00`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}
+            </strong>
+            <button type="button" className="btn btn-secondary btn-sm"
+              disabled={month >= todayStr().slice(0, 7)}
+              onClick={() => { const d = new Date(`${month}-01T00:00:00`); d.setMonth(d.getMonth() + 1); setMonth(d.toISOString().slice(0, 7)); }}>›</button>
+            <div style={{ marginLeft: 'auto', display: 'flex', gap: 10, fontSize: 11, color: '#6b7280', flexWrap: 'wrap' }}>
+              <span><span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 3, background: '#16a34a', marginRight: 4 }} />90%+</span>
+              <span><span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 3, background: '#d97706', marginRight: 4 }} />70–89%</span>
+              <span><span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 3, background: '#dc2626', marginRight: 4 }} />&lt;70%</span>
+              <span><span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 3, background: '#f3f4f6', border: '1px dashed #d1d5db', marginRight: 4 }} />no roll call</span>
+            </div>
+          </div>
+          {!monthData ? <p style={{ color: '#6b7280' }}>Loading…</p> : (() => {
+            const byDate = Object.fromEntries(monthData.days.map((d) => [String(d.date).slice(0, 10), d]));
+            const first = new Date(`${month}-01T00:00:00`);
+            const daysInMonth = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+            const leadBlanks = (first.getDay() + 6) % 7; // Monday-first grid
+            const todayD = todayStr();
+            const cells = [];
+            for (let i = 0; i < leadBlanks; i++) cells.push(<div key={`b${i}`} />);
+            for (let day = 1; day <= daysInMonth; day++) {
+              const ds = `${month}-${String(day).padStart(2, '0')}`;
+              const info = byDate[ds];
+              const dow = new Date(`${ds}T00:00:00`).getDay();
+              const weekend = dow === 0 || dow === 6;
+              const future = ds > todayD;
+              let pct = null;
+              if (info && info.marked) pct = Math.round(((Number(info.present) + Number(info.late)) / Number(info.marked)) * 100);
+              const bg = info ? (pct >= 90 ? '#16a34a' : pct >= 70 ? '#d97706' : '#dc2626')
+                : weekend || future ? '#fafafa'
+                : '#f3f4f6';
+              const fg = info ? '#fff' : weekend || future ? '#d1d5db' : '#9ca3af';
+              cells.push(
+                <button key={day} type="button"
+                  onClick={() => { setDate(ds); setView('overview'); }}
+                  title={info
+                    ? `${dayLabel(ds)}\n${info.classes_marked}/${monthData.total_classes} classes marked · ${info.present}✓ ${info.late}◷ ${info.absent}✗`
+                    : `${dayLabel(ds)}${weekend ? ' — weekend' : future ? ' — not yet' : ' — no roll call'}`}
+                  style={{
+                    aspectRatio: '1', borderRadius: 10, border: ds === todayD ? '2px solid #111827' : '1px solid #e5e7eb',
+                    background: bg, color: fg, fontSize: 12, fontWeight: info ? 700 : 500, cursor: 'pointer',
+                    display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 2,
+                  }}>
+                  <span>{day}</span>
+                  {info && <span style={{ fontSize: 9, fontWeight: 700 }}>{pct}%</span>}
+                </button>
+              );
+            }
+            return (
+              <>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 4, maxWidth: 560 }}>
+                  {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => (
+                    <div key={i} style={{ textAlign: 'center', fontSize: 11, fontWeight: 700, color: '#9ca3af', padding: '4px 0' }}>{d}</div>
+                  ))}
+                  {cells}
+                </div>
+                <p style={{ fontSize: 12, color: '#9ca3af', marginTop: 10 }}>
+                  Tap a day to open its detail. Grey school days = no roll call was saved that day.
+                </p>
+              </>
+            );
+          })()}
         </>
       )}
 

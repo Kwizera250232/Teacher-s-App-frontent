@@ -134,6 +134,10 @@ export default function AttendancePanel({ classId, token, onError, onSuccess }) 
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 12 }}>
             <input type="date" value={date} max={todayStr()} onChange={(e) => setDate(e.target.value)}
               style={{ padding: '8px 10px', borderRadius: 10, border: '1px solid #e5e7eb', fontSize: 14 }} />
+            <span style={{ fontSize: 13, fontWeight: 600, color: date === todayStr() ? '#16a34a' : '#d97706' }}>
+              {new Date(`${date}T00:00:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })}
+              {date === todayStr() ? ' · today' : ' · past day'}
+            </span>
             <button type="button" className="btn btn-secondary btn-sm" onClick={() => markAll('present')}>✓ All present</button>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               {CYCLE.map((s) => (
