@@ -4,7 +4,7 @@ import DonateSupportBanner from '../components/DonateSupportBanner';
 import UClassSlideShow from '../components/UClassSlideShow';
 import TutorialVideo, { TutorialVideoDownloadLink } from '../components/TutorialVideo';
 import LandingRoleSignup from '../components/LandingRoleSignup';
-import LandingPricing from '../components/LandingPricing';
+import LandingStatsCard from '../components/LandingStatsCard';
 import ReviewsMarquee from '../components/ReviewsMarquee';
 import { API_BASE } from '../api';
 
@@ -411,8 +411,6 @@ export default function Landing() {
           subtitle="1080p · Google search, role signup (teacher, student, guest), Dean AI, classes, notes, homework & activity. Personal details are blurred for privacy."
         />
         <TutorialVideoDownloadLink />
-
-        <LandingPricing />
 
         <LandingStatsCard />
         <ReviewsMarquee />
