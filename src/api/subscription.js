@@ -6,6 +6,7 @@ export const subscriptionApi = {
   status: (token) => api.get('/admin/subscription', token),
   pay: (phone, token) => api.post('/admin/subscription/pay', { phone }, token),
   payStatus: (referenceId, token) => api.get(`/admin/subscription/pay-status/${referenceId}`, token),
+  history: (token) => api.get('/admin/subscription/history', token),
 
   // admin
   schools: (token) => api.get('/admin/subscriptions/schools', token),

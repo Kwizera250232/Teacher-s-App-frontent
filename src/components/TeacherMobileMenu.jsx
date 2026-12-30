@@ -21,6 +21,7 @@ export default function TeacherMobileMenu({ user, roleLabel, hubTab, onTabChange
         { id: 'class-now', icon: '📸', label: 'School Showcase' },
         { id: 'school', icon: '🏫', label: 'School' },
         { id: 'chats', icon: '💬', label: 'Chats' },
+        { id: 'subscription', icon: '💳', label: 'Subscription' },
         { id: 'settings', icon: '⚙️', label: 'Settings' },
       ]
     : [

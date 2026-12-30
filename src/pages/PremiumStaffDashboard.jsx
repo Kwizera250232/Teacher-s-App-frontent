@@ -19,6 +19,7 @@ import StaffClassNowPanel from '../components/staff/StaffClassNowPanel';
 import StaffInyandikoDashboard from '../components/staff/StaffInyandikoDashboard';
 import SchoolRequestsPanel from '../components/SchoolRequestsPanel';
 import SubscriptionCard from '../components/SubscriptionCard';
+import HtSubscriptionPanel from '../components/HtSubscriptionPanel';
 import { subscriptionApi } from '../api/subscription';
 import SchoolHubPanel from '../components/staff/SchoolHubPanel';
 import HtReportsPanel from '../components/HtReportsPanel';
@@ -323,6 +324,14 @@ export default function PremiumStaffDashboard({ roleLabel = 'Teacher', basePath 
               <p style={{ color: '#6B7280', marginTop: 16 }}>Link a school to post announcements and manage teachers.</p>
             )}
           </div>
+        )}
+
+        {activeTab === 'subscription' && isHeadTeacher && (
+          <HtSubscriptionPanel
+            token={token}
+            subscription={subscription}
+            onActivated={(sub) => setSubscription(sub)}
+          />
         )}
 
         {activeTab === 'chats' && (

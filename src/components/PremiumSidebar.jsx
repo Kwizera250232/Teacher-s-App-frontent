@@ -12,6 +12,7 @@ export default function PremiumSidebar({ user, activeTab, onTabChange, onLogout,
         { id: 'class-now', icon: '📸', label: 'School Showcase' },
         { id: 'school', icon: '🏫', label: 'School' },
         { id: 'chats', icon: '💬', label: 'Chats' },
+        { id: 'subscription', icon: '💳', label: 'Subscription' },
       ]
     : [
         { id: 'classes', icon: '📚', label: 'Classes' },
