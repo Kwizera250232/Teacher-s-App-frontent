@@ -1,4 +1,4 @@
-﻿/* UCLASS Premium subscription card â€” paywall + renewal */
+/* UCLASS Premium subscription card — paywall + renewal */
 
 .sub-card {
   position: relative;
@@ -107,7 +107,7 @@
 }
 
 .sub-card-features li::before {
-  content: 'âœ“';
+  content: '✓';
   position: absolute;
   left: 0;
   top: 7px;
@@ -191,7 +191,7 @@
 .sub-paid-check { font-size: 30px; }
 .sub-pay-ref { font-size: 11px; color: #6b7280; margin-top: 8px; }
 
-/* Paywall overlay â€” card floats in front of everything */
+/* Paywall overlay — card floats in front of everything */
 .sub-paywall-overlay {
   position: fixed;
   inset: 0;
@@ -294,7 +294,7 @@
   margin-bottom: 4px;
 }
 .plan-card-features li::before {
-  content: 'âœ“';
+  content: '✓';
   position: absolute;
   left: 0;
   color: #059669;
