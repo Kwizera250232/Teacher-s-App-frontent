@@ -16,9 +16,19 @@ export default function ClassMomentReactions({
   token,
   onReactionsChange,
   disabled = false,
+  hideTally = false,
+  commentsOpen: controlledOpen,
+  onCommentsToggle,
+  onCommentCount,
 }) {
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [commentsOpen, setCommentsOpen] = useState(false);
+  const [innerOpen, setInnerOpen] = useState(false);
+  const commentsOpen = controlledOpen !== undefined ? controlledOpen : innerOpen;
+  const setCommentsOpen = (v) => {
+    const next = typeof v === 'function' ? v(commentsOpen) : v;
+    if (onCommentsToggle) onCommentsToggle(next);
+    else setInnerOpen(next);
+  };
   const [commentCount, setCommentCount] = useState(moment.comment_count || 0);
   const [busy, setBusy] = useState(false);
   const reactions = moment.reactions || { counts: {}, mine: null, people: [], total: 0 };
@@ -72,7 +82,7 @@ export default function ClassMomentReactions({
 
   return (
     <div className="cm-soc-reactions">
-      {(total > 0 || commentCount > 0) && (
+      {!hideTally && (total > 0 || commentCount > 0) && (
         <div className="cm-soc-reaction-tally" aria-label={`${total} reactions`}>
           {total > 0 && (
             <>
@@ -139,7 +149,7 @@ export default function ClassMomentReactions({
         <ClassMomentComments
           moment={moment}
           token={token}
-          onCountChange={(id, n) => setCommentCount(n)}
+          onCountChange={(id, n) => { setCommentCount(n); onCommentCount?.(n); }}
         />
       )}
 

@@ -3,6 +3,7 @@ import { api } from '../../api';
 import { useAuth } from '../../context/AuthContext';
 import ClassMomentCard from '../classMoments/ClassMomentCard';
 import AddClassMomentModal from '../classMoments/AddClassMomentModal';
+import MomentAvatar from '../classMoments/MomentAvatar';
 import { momentIdNum } from '../../utils/momentReactions';
 import '../classMoments/ClassMoments.css';
 
@@ -18,6 +19,7 @@ export default function StaffClassNowPanel({ token, classes }) {
   const [moments, setMoments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showAdd, setShowAdd] = useState(false);
+  const [feedTab, setFeedTab] = useState('moments');
   const [deletingId, setDeletingId] = useState(null);
   const loadFeedRef = useRef(null);
 
@@ -80,6 +82,16 @@ export default function StaffClassNowPanel({ token, classes }) {
     );
   };
 
+  const canPost = Boolean(classes?.length) || isHeadTeacher;
+  const scopeName = isHeadTeacher ? (user?.school_name || 'the school') : (classes?.[0]?.name || 'your class');
+
+  const TABS = [
+    { id: 'moments', icon: '🅰️', label: 'Moments' },
+    { id: 'shoutouts', icon: '✨', label: 'Shoutouts' },
+    { id: 'announcements', icon: '📢', label: 'Announcements' },
+    { id: 'polls', icon: '📊', label: 'Polls' },
+  ];
+
   return (
     <section className="cm-staff-panel cm-wa-panel">
       <div className="cm-staff-panel-head">
@@ -93,18 +105,45 @@ export default function StaffClassNowPanel({ token, classes }) {
               : 'Show colleagues the amazing things happening in your class so they learn from you — parents and students see it too.'}
           </p>
         </div>
-        <button
-          type="button"
-          className="btn btn-primary"
-          disabled={!classes?.length && !isHeadTeacher}
-          onClick={() => setShowAdd(true)}
-        >
-          {isHeadTeacher ? '+ Share a Moment' : '+ Add Class Moment'}
-        </button>
+        <span className="cm-scope-pill">🏫 {scopeName} ▾</span>
       </div>
 
-      {!classes?.length && !isHeadTeacher ? (
+      <div className="cm-feed-tabs" role="tablist">
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            aria-selected={feedTab === t.id}
+            className={`cm-feed-tab${feedTab === t.id ? ' active' : ''}`}
+            onClick={() => setFeedTab(t.id)}
+          >
+            <span aria-hidden>{t.icon}</span> {t.label}
+          </button>
+        ))}
+      </div>
+
+      {canPost && (
+        <div className="cm-composer">
+          <button type="button" className="cm-composer__input" onClick={() => setShowAdd(true)}>
+            <MomentAvatar name={user?.name} avatarPath={user?.avatar_url || user?.avatar_path} size={38} />
+            <span>Share a classroom moment with {scopeName}…</span>
+          </button>
+          <div className="cm-composer__actions">
+            <button type="button" className="cm-composer-chip" onClick={() => setShowAdd(true)}>📷 Photo/Video</button>
+            <button type="button" className="cm-composer-chip" onClick={() => setShowAdd(true)}>😊 Shoutout</button>
+            <button type="button" className="cm-composer-chip" onClick={() => setShowAdd(true)}>📊 Quick Poll</button>
+          </div>
+        </div>
+      )}
+
+      {!canPost ? (
         <p className="phub-muted">Create or open a class first, then share a moment.</p>
+      ) : feedTab !== 'moments' ? (
+        <div className="cm-empty-state">
+          <span className="cm-empty-icon">{TABS.find((t) => t.id === feedTab)?.icon}</span>
+          <p>No {TABS.find((t) => t.id === feedTab)?.label.toLowerCase()} yet — they&apos;re coming to the showcase soon.</p>
+        </div>
       ) : loading ? (
         <p className="cm-wa-empty">Loading moments…</p>
       ) : !moments.length ? (
