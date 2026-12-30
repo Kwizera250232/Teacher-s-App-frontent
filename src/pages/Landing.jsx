@@ -412,6 +412,8 @@ export default function Landing() {
         />
         <TutorialVideoDownloadLink />
 
+        <LandingPricing />
+
         <LandingStatsCard />
         <ReviewsMarquee />
 
@@ -704,8 +706,6 @@ export default function Landing() {
             </div>
           </div>
         </section>
-
-        <LandingPricing />
 
         <section className="mt-16 animate-fade-up rounded-3xl bg-gradient-to-r from-[#667eea] to-[#764ba2] p-8 text-white shadow-xl shadow-indigo-200 sm:p-10" style={{ animationDelay: '500ms' }}>
           <h2 className="font-heading text-3xl font-black leading-tight sm:text-4xl">Ready to transform learning for your whole school?</h2>
