@@ -107,42 +107,37 @@ export default function ClassMomentReactions({
       <div className="cm-soc-action-bar">
         <button
           type="button"
-          className={`cm-soc-action${mine === '❤️' ? ' cm-soc-action--active' : ''}`}
+          className={`cm-soc-action cm-pill${mine ? ' cm-soc-action--active' : ''}`}
           disabled={disabled || busy}
-          aria-label={mine === '❤️' ? 'Remove like' : 'Like'}
+          aria-label={mine ? 'Remove reaction' : 'React'}
           onClick={() => react(mine === '❤️' ? '❤️' : 'like')}
         >
           <span className="cm-soc-action__icon" aria-hidden>
-            {mine ? (mine === '❤️' ? '❤️' : mine) : '👍'}
+            {mine || '👋'}
           </span>
-          Like
+          {total > 0 ? total : ''}
         </button>
         <button
           type="button"
-          className={`cm-soc-action${pickerOpen ? ' cm-soc-action--active' : ''}`}
+          className={`cm-soc-action cm-pill cm-pill--icon${pickerOpen ? ' cm-soc-action--active' : ''}`}
           disabled={disabled || busy}
           aria-expanded={pickerOpen}
-          aria-label="Add reaction"
+          aria-label="Pick a reaction"
           onClick={() => setPickerOpen((o) => !o)}
         >
-          <span className="cm-soc-action__icon" aria-hidden>
-            😊
-          </span>
-          React
+          <span className="cm-soc-action__icon" aria-hidden>😊</span>
         </button>
         <button
           type="button"
-          className={`cm-soc-action${commentsOpen ? ' cm-soc-action--active' : ''}`}
+          className={`cm-soc-action cm-pill${commentsOpen ? ' cm-soc-action--active' : ''}`}
           aria-expanded={commentsOpen}
           aria-label="Comments"
           onClick={() => setCommentsOpen((o) => !o)}
         >
-          <span className="cm-soc-action__icon" aria-hidden>
-            💬
-          </span>
-          Comment
+          <span className="cm-soc-action__icon" aria-hidden>💬</span>
+          {commentCount > 0 ? commentCount : ''}
         </button>
-        <ClassMomentShareButton moment={moment} token={token} />
+        <ClassMomentShareButton moment={moment} token={token} pill />
       </div>
 
       {commentsOpen && (

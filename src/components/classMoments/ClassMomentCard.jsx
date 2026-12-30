@@ -45,9 +45,7 @@ export default function ClassMomentCard({
   const pending = Boolean(moment._pending);
 
   const people = Array.isArray(moment.reactions?.people) ? moment.reactions.people : [];
-  const counts = moment.reactions?.counts || {};
   const seenCount = Number(moment.seen_count || 0);
-  const commentCount = liveComments != null ? liveComments : Number(moment.comment_count || 0);
 
   const handleReactions = (reactions) => {
     onReactionsChange?.(moment.id, reactions);
@@ -125,25 +123,11 @@ export default function ClassMomentCard({
         </div>
       )}
 
-      <div className="cm-soc-tallyrow">
-        <span className="cm-soc-tallyrow__counts">
-          {Object.entries(counts).map(([emoji, n]) => (
-            <span key={emoji} className="cm-tally-item">{emoji} <b>{n}</b></span>
-          ))}
-          {commentCount > 0 && (
-            <button
-              type="button"
-              className="cm-tally-item cm-tally-item--comments"
-              onClick={() => setCommentsOpen((o) => !o)}
-            >
-              💬 {commentCount} comment{commentCount === 1 ? '' : 's'}
-            </button>
-          )}
-        </span>
-        {seenCount > 0 && (
+      {seenCount > 0 && (
+        <div className="cm-soc-tallyrow">
           <span className="cm-seenby">👁 Seen by {seenCount}</span>
-        )}
-      </div>
+        </div>
+      )}
 
       {canReact && (
         <footer className="cm-soc-post__footer">

@@ -1737,3 +1737,56 @@ button.cm-tally-item--comments:hover { color: #0f766e; }
 
 .cm-showcase-main .cm-soc-feed-wrap { justify-content: flex-start; }
 .cm-showcase-main .cm-soc-feed { max-width: 640px; margin: 0; }
+
+/* ── UWA-style compact feed ─────────────────────────────────── */
+.cm-collage { margin: 8px 14px 4px; }
+.cm-collage__cell { border-radius: 10px; }
+.cm-collage--one .cm-collage__cell { aspect-ratio: 16/10; max-height: 300px; }
+.cm-collage--one .cm-collage__media { max-height: 300px; }
+.cm-collage--two { grid-template-columns: 1fr 1fr; }
+.cm-collage--two .cm-collage__cell { aspect-ratio: 4/3; }
+.cm-collage--multi { grid-template-columns: 1fr 1fr; grid-auto-rows: auto; }
+.cm-collage--multi .cm-collage__cell { aspect-ratio: 1/1; grid-row: auto !important; }
+.cm-collage--multi .cm-collage__cell:first-child { grid-row: auto; }
+
+/* Pill action bar — UWA look */
+.cm-soc-action-bar {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 14px 12px; flex-wrap: wrap;
+}
+.cm-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 16px; border-radius: 999px; border: none;
+  background: #f1f5f9; color: #334155;
+  font-size: 12.5px; font-weight: 800;
+  cursor: pointer; transition: all .15s ease; min-height: 34px;
+}
+.cm-pill .cm-soc-action__icon { font-size: 15px; line-height: 1; }
+.cm-pill:hover { background: #e2e8f0; }
+.cm-pill:disabled { opacity: .5; cursor: default; }
+.cm-pill--icon { padding: 8px 12px; }
+.cm-soc-action--active.cm-pill { background: #dcfce7; color: #15803d; }
+.cm-soc-action-bar .cm-pill:last-child { margin-left: auto; }
+
+/* Friendlier caption + tighter card rhythm */
+.cm-soc-post__caption {
+  padding: 4px 16px 6px; font-size: 14.5px; line-height: 1.55; color: #1e293b;
+}
+.cm-reactors { padding: 8px 14px 0; }
+.cm-soc-tallyrow { padding: 4px 16px 0; }
+.cm-seenby { margin-left: 0; }
+
+/* Emoji tray matches pills */
+.cm-soc-emoji-tray {
+  display: flex; gap: 6px; padding: 4px 14px 12px; flex-wrap: wrap;
+}
+.cm-soc-emoji-tray button {
+  width: 38px; height: 38px; border-radius: 50%; border: none;
+  background: #f1f5f9; font-size: 19px; cursor: pointer;
+  transition: transform .12s ease;
+}
+.cm-soc-emoji-tray button:hover { transform: scale(1.15); background: #e2e8f0; }
+.cm-soc-emoji-tray button.active { background: #dcfce7; box-shadow: 0 0 0 2px #86efac inset; }
+
+.cm-soc-action.cm-pill { flex: 0 0 auto; justify-content: center; }
+.cm-soc-action.cm-pill:hover:not(:disabled) { background: #e2e8f0; }
