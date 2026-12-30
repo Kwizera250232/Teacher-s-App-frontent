@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../api';
 import { useAuth } from '../context/AuthContext';
 import PremiumSidebar from '../components/PremiumSidebar';
@@ -21,6 +21,8 @@ import SchoolRequestsPanel from '../components/SchoolRequestsPanel';
 import SchoolHubPanel from '../components/staff/SchoolHubPanel';
 import HtReportsPanel from '../components/HtReportsPanel';
 import HtOverviewPanel from '../components/HtOverviewPanel';
+import HtAttendancePanel from '../components/HtAttendancePanel';
+import LeavePanel from '../components/LeavePanel';
 import AddTeacherModal from '../components/staff/AddTeacherModal';
 import NotifyParentsModal from '../components/staff/NotifyParentsModal';
 import WeeklyDigestModal from '../components/staff/WeeklyDigestModal';
@@ -45,10 +47,13 @@ import './PremiumDashboard.css';
 export default function PremiumStaffDashboard({ roleLabel = 'Teacher', basePath = '/teacher' }) {
   const { user, token, logout } = useAuth();
   const isHT = roleLabel === 'Head Teacher';
-  const [activeTab, setActiveTab] = useState(isHT ? 'overview' : 'classes');
+  const [searchParams] = useSearchParams();
+  const [activeTab, setActiveTab] = useState(() => searchParams.get('tab') || (isHT ? 'overview' : 'classes'));
   const [loading, setLoading] = useState(true);
   const [classes, setClasses] = useState([]);
   const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+  const showSuccess = (msg) => { setSuccess(msg); setTimeout(() => setSuccess(''), 3500); };
   const [momentPreview, setMomentPreview] = useState(null);
   const [mfOpen, setMfOpen] = useState(false);
   const [showCreate, setShowCreate] = useState(false);
@@ -162,6 +167,11 @@ export default function PremiumStaffDashboard({ roleLabel = 'Teacher', basePath 
             {error}
           </div>
         )}
+        {success && (
+          <div style={{ background: '#f0fdf4', color: '#166534', padding: '10px 16px', borderRadius: 10, marginBottom: 16 }}>
+            {success}
+          </div>
+        )}
 
         <CoTeacherInviteBanner token={token} onChanged={loadClasses} />
 
@@ -231,6 +241,22 @@ export default function PremiumStaffDashboard({ roleLabel = 'Teacher', basePath 
               onGoReports={() => setActiveTab('reports')}
               onGoSchool={() => setActiveTab('school')}
             />
+          </div>
+        )}
+
+        {activeTab === 'attendance' && isHeadTeacher && (
+          <div style={{ padding: '8px 0' }}>
+            {hasSchool ? (
+              <HtAttendancePanel token={token} onError={(msg) => setError(msg)} onSuccess={(msg) => showSuccess(msg)} />
+            ) : (
+              <p style={{ color: '#6B7280', marginTop: 16 }}>Link a school to take staff attendance and manage leave.</p>
+            )}
+          </div>
+        )}
+
+        {activeTab === 'leave' && !isHeadTeacher && (
+          <div style={{ padding: '8px 0' }}>
+            <LeavePanel token={token} onError={(msg) => setError(msg)} onSuccess={(msg) => showSuccess(msg)} />
           </div>
         )}
 

@@ -1,0 +1,263 @@
+import { useState, useEffect, useCallback } from 'react';
+import { attendanceApi } from '../api/attendance';
+
+const CYCLE = ['present', 'late', 'absent', 'excused'];
+const META = {
+  present: { icon: '✓', label: 'Present', color: '#16a34a', bg: '#f0fdf4', border: '#86efac' },
+  late: { icon: '◷', label: 'Late', color: '#d97706', bg: '#fffbeb', border: '#fcd34d' },
+  absent: { icon: '✗', label: 'Absent', color: '#dc2626', bg: '#fef2f2', border: '#fca5a5' },
+  excused: { icon: '◌', label: 'Excused', color: '#2563eb', bg: '#eff6ff', border: '#93c5fd' },
+  leave: { icon: '🏖️', label: 'On leave', color: '#7c3aed', bg: '#f5f3ff', border: '#c4b5fd' },
+};
+const LR_STATUS = {
+  pending: { label: 'Pending', color: '#d97706', bg: '#fffbeb', border: '#fcd34d' },
+  approved: { label: 'Approved', color: '#16a34a', bg: '#f0fdf4', border: '#86efac' },
+  rejected: { label: 'Rejected', color: '#dc2626', bg: '#fef2f2', border: '#fca5a5' },
+  explanation: { label: 'Waiting reply', color: '#2563eb', bg: '#eff6ff', border: '#93c5fd' },
+};
+const chip = (color, bg, border) => ({
+  padding: '3px 10px', borderRadius: 999, fontSize: 12, fontWeight: 700,
+  color, background: bg, border: `1px solid ${border}`,
+});
+const card = { background: '#fff', border: '1px solid #e5e7eb', borderRadius: 14, padding: 16, marginBottom: 16 };
+
+export default function HtAttendancePanel({ token, onError, onSuccess }) {
+  const todayStr = () => new Date().toISOString().slice(0, 10);
+  const [date, setDate] = useState(todayStr);
+  const [view, setView] = useState('overview'); // overview | staff | leave
+  const [overview, setOverview] = useState(null);
+  const [staff, setStaff] = useState(null);
+  const [marks, setMarks] = useState({});
+  const [leave, setLeave] = useState(null);
+  const [noteFor, setNoteFor] = useState(null); // { id, action }
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const loadOverview = useCallback(async () => {
+    try { setOverview(await attendanceApi.overview(date, token)); } catch (e) { onError?.(e.message); }
+  }, [date, token, onError]);
+  const loadStaff = useCallback(async () => {
+    try {
+      const res = await attendanceApi.staffRoll(date, token);
+      setStaff(res);
+      const m = {};
+      for (const s of res.staff) m[s.id] = s.on_leave ? 'leave' : (s.status || 'present');
+      setMarks(m);
+    } catch (e) { onError?.(e.message); }
+  }, [date, token, onError]);
+  const loadLeave = useCallback(async () => {
+    try { setLeave(await attendanceApi.leaveInbox(token)); } catch (e) { onError?.(e.message); }
+  }, [token, onError]);
+
+  useEffect(() => { loadOverview(); }, [loadOverview]);
+  useEffect(() => { if (view === 'staff') loadStaff(); if (view === 'leave') loadLeave(); }, [view, loadStaff, loadLeave]);
+
+  const cycle = (sid) => setMarks((m) => {
+    const i = CYCLE.indexOf(m[sid] || 'present');
+    return { ...m, [sid]: CYCLE[(i + 1) % CYCLE.length] };
+  });
+  const markAll = () => {
+    const m = {};
+    for (const s of staff?.staff || []) m[s.id] = s.on_leave ? 'leave' : 'present';
+    setMarks(m);
+  };
+  const saveStaff = async () => {
+    setBusy(true);
+    try {
+      const records = (staff?.staff || [])
+        .filter((s) => marks[s.id] !== 'leave') // approved leave is derived, not marked
+        .map((s) => ({ staff_id: s.id, status: marks[s.id] || 'present' }));
+      await attendanceApi.saveStaffRoll({ date, records }, token);
+      onSuccess?.(`Staff attendance saved for ${date}.`);
+      loadStaff();
+    } catch (e) { onError?.(e.message || 'Could not save.'); } finally { setBusy(false); }
+  };
+
+  const decide = async (r, action, noteText) => {
+    setBusy(true);
+    try {
+      await attendanceApi.decideLeave(r.id, { action, note: noteText || '' }, token);
+      onSuccess?.(`Leave request ${action === 'explanation' ? 'sent back for explanation' : action}.`);
+      setNoteFor(null); setNote('');
+      loadLeave(); if (view === 'staff') loadStaff();
+    } catch (e) { onError?.(e.message || 'Could not decide.'); } finally { setBusy(false); }
+  };
+
+  const pendingCount = (leave?.requests || []).filter((r) => r.status === 'pending' || r.status === 'explanation').length;
+  const tabBtn = (id, label, count = 0) => (
+    <button key={id} type="button" onClick={() => setView(id)} className={`tab ${view === id ? 'active' : ''}`} style={{ padding: '8px 14px' }}>
+      {label}{count > 0 ? ` (${count})` : ''}
+    </button>
+  );
+
+  return (
+    <div style={{ padding: '8px 0' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 14 }}>
+        <h2 style={{ fontSize: 22, color: '#111827', margin: 0 }}>✅ Attendance & Leave</h2>
+        <input type="date" value={date} max={todayStr()} onChange={(e) => setDate(e.target.value)}
+          style={{ marginLeft: 'auto', padding: '8px 10px', borderRadius: 10, border: '1px solid #e5e7eb', fontSize: 14 }} />
+      </div>
+      <div style={{ display: 'flex', gap: 6, marginBottom: 14, flexWrap: 'wrap' }}>
+        {tabBtn('overview', '🏫 School today')}
+        {tabBtn('staff', '👩‍🏫 Staff roll')}
+        {tabBtn('leave', '🏖️ Leave requests', view === 'leave' ? 0 : pendingCount)}
+      </div>
+
+      {view === 'overview' && (
+        <>
+          {!overview ? <p style={{ color: '#6b7280' }}>Loading…</p> : (
+            <>
+              {(overview.at_risk || []).length > 0 && (
+                <div style={{ ...card, borderColor: '#fca5a5', background: '#fef2f2' }}>
+                  <h3 style={{ margin: '0 0 8px', fontSize: 15, color: '#991b1b' }}>⚠ Possible dropouts — absent 3+ days in a row</h3>
+                  {overview.at_risk.map((s) => (
+                    <div key={`${s.student_id}-${s.class_id}`} style={{ fontSize: 13, padding: '4px 0', color: '#7f1d1d' }}>
+                      <strong>{s.name}</strong> — {s.class_name} · {s.absent_streak} days in a row
+                    </div>
+                  ))}
+                </div>
+              )}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 10 }}>
+                {overview.classes.map((c) => {
+                  const marked = !!c.session_id;
+                  const total = Number(c.present) + Number(c.absent) + Number(c.late) + Number(c.excused || 0);
+                  const pct = marked && total ? Math.round(((Number(c.present) + Number(c.late)) / total) * 100) : null;
+                  return (
+                    <div key={c.id} style={{ ...card, marginBottom: 0 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <strong style={{ fontSize: 14 }}>{c.name}</strong>
+                        {marked ? (
+                          <span style={chip('#16a34a', '#f0fdf4', '#86efac')}>✓ marked</span>
+                        ) : (
+                          <span style={chip('#d97706', '#fffbeb', '#fcd34d')}>not marked</span>
+                        )}
+                      </div>
+                      <div style={{ marginTop: 8, fontSize: 12, color: '#6b7280' }}>
+                        {marked ? (
+                          <>✓ {c.present} · ◷ {c.late} · ✗ {c.absent}{pct !== null && <> · <strong style={{ color: pct >= 80 ? '#16a34a' : '#d97706' }}>{pct}%</strong></>}</>
+                        ) : (
+                          <>{c.students} students — no roll call yet</>
+                        )}
+                      </div>
+                      {marked && pct !== null && (
+                        <div style={{ marginTop: 6, height: 6, borderRadius: 99, background: '#f3f4f6' }}>
+                          <div style={{ width: `${pct}%`, height: '100%', borderRadius: 99, background: pct >= 80 ? '#16a34a' : pct >= 60 ? '#d97706' : '#dc2626' }} />
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+                {!overview.classes.length && <p style={{ color: '#6b7280' }}>No classes in the school yet.</p>}
+              </div>
+            </>
+          )}
+        </>
+      )}
+
+      {view === 'staff' && (
+        <>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 12 }}>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={markAll}>✓ All present</button>
+            <button type="button" className="btn btn-primary btn-sm" style={{ marginLeft: 'auto' }} disabled={busy} onClick={saveStaff}>
+              {busy ? 'Saving…' : 'Save staff attendance'}
+            </button>
+          </div>
+          <p style={{ margin: '0 0 10px', fontSize: 12, color: '#6b7280' }}>
+            Everyone starts present — tap a teacher only if they are late, absent or excused. Teachers on approved leave show 🏖️ automatically.
+          </p>
+          {!staff ? <p style={{ color: '#6b7280' }}>Loading…</p> : (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))', gap: 8 }}>
+              {staff.staff.map((s) => {
+                const st = marks[s.id] || 'present';
+                const m = META[st] || META.present;
+                const onLeave = !!s.on_leave;
+                return (
+                  <div key={s.id}
+                    style={{
+                      border: `1.5px solid ${m.border}`, background: m.bg, borderRadius: 12,
+                      padding: '10px 12px', cursor: onLeave ? 'default' : 'pointer', userSelect: 'none',
+                      display: 'flex', alignItems: 'center', gap: 10, opacity: onLeave ? 0.8 : 1,
+                    }}
+                    title={onLeave ? 'On approved leave' : 'Tap to change status'}
+                    onClick={() => { if (!onLeave) cycle(s.id); }}
+                  >
+                    <span style={{ fontSize: 18, fontWeight: 800, color: m.color, width: 22, textAlign: 'center' }}>{m.icon}</span>
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                      <div style={{ fontSize: 14, fontWeight: 600, color: '#111827', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {s.name} {s.role === 'head_teacher' && '· HT'}
+                      </div>
+                      <div style={{ fontSize: 11, color: m.color, fontWeight: 700 }}>{m.label}</div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </>
+      )}
+
+      {view === 'leave' && (
+        <>
+          {!leave ? <p style={{ color: '#6b7280' }}>Loading…</p> : leave.requests.length === 0 ? (
+            <p style={{ color: '#6b7280', fontSize: 13 }}>No leave requests yet.</p>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              {leave.requests.map((r) => {
+                const st = LR_STATUS[r.status];
+                const deciding = noteFor?.id === r.id;
+                return (
+                  <div key={r.id} style={card}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                      <strong style={{ fontSize: 14 }}>{r.teacher_name}</strong>
+                      <span style={{ fontSize: 13, color: '#374151' }}>{r.from_date} → {r.to_date}</span>
+                      <span style={chip(st.color, st.bg, st.border)}>{st.label}</span>
+                      {r.decided_by_name && <span style={{ fontSize: 12, color: '#9ca3af' }}>by {r.decided_by_name}</span>}
+                    </div>
+                    <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                      {(r.messages || []).map((m, i) => (
+                        <div key={i} style={{
+                          alignSelf: m.by === 'head_teacher' ? 'flex-end' : 'flex-start',
+                          background: m.by === 'head_teacher' ? '#f5f3ff' : '#f3f4f6',
+                          borderRadius: 10, padding: '6px 12px', fontSize: 13, maxWidth: '85%',
+                        }}>
+                          <span style={{ fontWeight: 700, fontSize: 11, color: '#6b7280', display: 'block' }}>
+                            {m.by === 'head_teacher' ? 'You' : r.teacher_name}
+                          </span>
+                          {m.text}
+                        </div>
+                      ))}
+                    </div>
+                    {deciding ? (
+                      <div style={{ marginTop: 10, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                        <input
+                          type="text" value={note} onChange={(e) => setNote(e.target.value)}
+                          placeholder={noteFor.action === 'explanation' ? 'What should they explain?' : 'Note (optional)'}
+                          style={{ flex: 1, minWidth: 200, padding: '10px 12px', borderRadius: 10, border: '1px solid #e5e7eb', fontSize: 14 }}
+                        />
+                        <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={() => decide(r, noteFor.action, note)}>Send</button>
+                        <button type="button" className="btn btn-secondary btn-sm" onClick={() => { setNoteFor(null); setNote(''); }}>Cancel</button>
+                      </div>
+                    ) : (
+                      <div style={{ marginTop: 10, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                        {(r.status === 'pending' || r.status === 'explanation') && (
+                          <>
+                            <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={() => decide(r, 'approved')}>✓ Approve</button>
+                            <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => setNoteFor({ id: r.id, action: 'rejected' })}>✗ Reject</button>
+                            <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => setNoteFor({ id: r.id, action: 'explanation' })}>? Ask explanation</button>
+                          </>
+                        )}
+                        {(r.status === 'approved' || r.status === 'rejected') && (
+                          <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => decide(r, 'explanation', '')}>Reopen</button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

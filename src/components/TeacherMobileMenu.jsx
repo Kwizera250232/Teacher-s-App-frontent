@@ -16,6 +16,7 @@ export default function TeacherMobileMenu({ user, roleLabel, hubTab, onTabChange
     ? [
         { id: 'overview', icon: '📊', label: 'Overview' },
         { id: 'reports', icon: '📁', label: 'Reports' },
+        { id: 'attendance', icon: '✅', label: 'Attendance' },
         { id: 'report-cards', icon: '📋', label: 'Report Cards', path: '/head-teacher/report-cards' },
         { id: 'school', icon: '🏫', label: 'School' },
         { id: 'chats', icon: '💬', label: 'Chats' },
@@ -23,6 +24,7 @@ export default function TeacherMobileMenu({ user, roleLabel, hubTab, onTabChange
       ]
     : [
         { id: 'classes', icon: '📚', label: 'Classes' },
+        { id: 'leave', icon: '🏖️', label: 'My Leave' },
         { id: 'chats', icon: '💬', label: 'Chats' },
         { id: 'connect', icon: '📞', label: 'Teacher Connect', path: `${basePath || '/teacher'}/connect` },
         { id: 'library', icon: '📚', label: "Colleagues' Library", path: `${basePath || '/teacher'}/library` },

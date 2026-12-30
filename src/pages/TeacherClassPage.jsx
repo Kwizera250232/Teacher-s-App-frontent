@@ -25,6 +25,7 @@ import RecordedLessons from '../components/RecordedLessons';
 import ClassDeanHelp from '../components/ClassDeanHelp';
 import GuestMarksPanel from '../components/GuestMarksPanel';
 import ClassPointsPanel from '../components/ClassPointsPanel';
+import AttendancePanel from '../components/AttendancePanel';
 import AssignWorkToGroupModal from '../components/AssignWorkToGroupModal';
 import AssignQuizToGroupModal from '../components/AssignQuizToGroupModal';
 import TeacherQuizReportsPanel from '../components/quizReflection/TeacherQuizReportsPanel';
@@ -42,7 +43,7 @@ import '../pages/Dashboard.css';
 import '../pages/MobileDashboard.css';
 import '../pages/PremiumClassTheme.css';
 
-const TABS = ['Students', 'Feed', 'Announcements', 'Notes', 'Homework', 'Quizzes', 'Quiz reports', 'Marks', 'Leaderboard', 'Discussion', 'C. Status', 'Coaching', 'Pricing'];
+const TABS = ['Students', 'Attendance', 'Feed', 'Announcements', 'Notes', 'Homework', 'Quizzes', 'Quiz reports', 'Marks', 'Leaderboard', 'Discussion', 'C. Status', 'Coaching', 'Pricing'];
 
 const SUBJECTS = [
   'English', 'Mathematics', 'Kinyarwanda', 'French', 'Science and Elementary Technology (SET)',
@@ -165,7 +166,7 @@ export default function TeacherClassPage() {
         .catch(() => {});
       return;
     }
-    if (tab === 'Leaderboard' || tab === 'Feed' || tab === 'C. Status' || tab === 'Students' || tab === 'Quiz reports' || tab === 'Marks' || tab === 'Pricing') return;
+    if (tab === 'Leaderboard' || tab === 'Feed' || tab === 'C. Status' || tab === 'Students' || tab === 'Attendance' || tab === 'Quiz reports' || tab === 'Marks' || tab === 'Pricing') return;
     setTabLoading(true);
     setData([]);
     try {
@@ -1134,6 +1135,16 @@ export default function TeacherClassPage() {
               onYearly={setYearlyStudent}
             />
           </div>
+        )}
+
+        {/* Attendance */}
+        {tab === 'Attendance' && (
+          <AttendancePanel
+            classId={id}
+            token={token}
+            onError={(msg) => setError(msg)}
+            onSuccess={(msg) => showSuccess(msg)}
+          />
         )}
 
         {midTermStudent && (
