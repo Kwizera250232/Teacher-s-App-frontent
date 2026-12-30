@@ -219,16 +219,25 @@
   animation: subOverlayIn 0.25s ease both;
 }
 .sub-paywall-panel--wide { max-width: 860px; }
-.sub-paywall-head { text-align: center; margin-bottom: 14px; }
-.sub-paywall-head .sub-card-badge { display: inline-block; }
+.sub-paywall-head { text-align: center; margin-bottom: 10px; }
+.sub-paywall-head .sub-card-badge { position: static; display: inline-block; }
 .sub-paywall-title {
-  margin: 8px 0 6px;
-  font-size: 22px;
+  margin: 6px 0 4px;
+  font-size: 20px;
   font-weight: 800;
   color: #0f172a;
   letter-spacing: -0.01em;
 }
-.sub-paywall-sub { margin: 0 auto; max-width: 640px; font-size: 13.5px; color: #475569; }
+.sub-paywall-sub { margin: 0 auto; max-width: 640px; font-size: 13px; color: #475569; }
+
+/* Keep every paywall element on screen on shorter laptops */
+.sub-paywall-panel .sub-status { margin-top: 10px !important; padding: 8px 12px; font-size: 13px; }
+.sub-paywall-panel .sub-pay { margin-top: 10px !important; }
+.sub-paywall-panel .sub-pay-label { font-size: 12px; margin-bottom: 6px; }
+.sub-paywall-panel .sub-pay-input,
+.sub-paywall-panel .sub-pay-btn { padding-top: 9px; padding-bottom: 9px; }
+.sub-paywall-panel .sub-pay-alt { margin-top: 6px; font-size: 12px; }
+.sub-paywall-panel .plan-card-note { padding-top: 8px; margin-top: auto; }
 
 /* Two yearly plans side by side (school size decides the rate) */
 .plan-cards {
@@ -243,7 +252,7 @@
   background: #fff;
   border: 1px solid #e2e8f0;
   border-radius: 14px;
-  padding: 16px 16px;
+  padding: 14px 14px;
   display: flex;
   flex-direction: column;
   text-align: left;
@@ -271,18 +280,18 @@
   border-radius: 999px;
   white-space: nowrap;
 }
-.plan-card-name { margin: 0; font-size: 17px; font-weight: 800; color: #0f172a; }
+.plan-card-name { margin: 0; font-size: 16px; font-weight: 800; color: #0f172a; }
 .plan-card-desc { margin: 4px 0 0; font-size: 12px; color: #64748b; }
-.plan-card-price { margin-top: 10px; display: flex; align-items: baseline; gap: 6px; }
-.plan-card-amount { font-size: 23px; font-weight: 800; color: #0f172a; letter-spacing: -0.02em; }
+.plan-card-price { margin-top: 8px; display: flex; align-items: baseline; gap: 6px; }
+.plan-card-amount { font-size: 21px; font-weight: 800; color: #0f172a; letter-spacing: -0.02em; }
 .plan-card-per { font-size: 12px; color: #64748b; }
-.plan-card-features { margin: 10px 0 0; padding: 0; list-style: none; }
+.plan-card-features { margin: 8px 0 0; padding: 0; list-style: none; }
 .plan-card-features li {
   position: relative;
-  padding-left: 20px;
-  font-size: 12.5px;
+  padding-left: 19px;
+  font-size: 12px;
   color: #334155;
-  margin-bottom: 5px;
+  margin-bottom: 4px;
 }
 .plan-card-features li::before {
   content: '✓';
