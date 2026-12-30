@@ -33,6 +33,7 @@ export default function PremiumPlanCards({ subscription, token, onActivated }) {
   const [payState, setPayState] = useState(null); // null | 'pending' | 'success' | 'failed'
   const [message, setMessage] = useState('');
   const [referenceId, setReferenceId] = useState(null);
+  const [selected, setSelected] = useState(null); // chosen plan tier
   const pollRef = useRef(null);
   const sub = subscription;
 
@@ -64,7 +65,7 @@ export default function PremiumPlanCards({ subscription, token, onActivated }) {
     setPaying(true);
     setMessage('');
     try {
-      const r = await subscriptionApi.pay(phone.trim(), token);
+      const r = await subscriptionApi.pay(phone.trim(), token, selected);
       setReferenceId(r.reference_id);
       if (r.status === 'SUCCESSFUL') {
         setPayState('success');
@@ -84,15 +85,34 @@ export default function PremiumPlanCards({ subscription, token, onActivated }) {
   };
 
   const active = sub?.active === true;
+  const chosen = PLANS.find((p) => p.tier === (selected || sub?.tier)) || PLANS[0];
+  // Schools that never paid (e.g. granted periods) pay the current year first;
+  // "book next year" only makes sense after a real payment exists.
+  const renewing = active && sub?.has_payments;
+  const charge = Math.max(chosen.price, sub?.price_rwf ?? 0);
+  const tierNote = selected && selected !== sub?.tier
+    ? chosen.price >= (sub?.price_rwf ?? 0)
+      ? `The ${chosen.name} rate (${formatRwf(chosen.price)}) will be charged.`
+      : `Your school's rate is ${formatRwf(sub?.price_rwf)} — the enrollment-based price applies.`
+    : '';
 
   return (
     <div>
       <div className="plan-cards">
         {PLANS.map((p) => {
           const mine = sub?.tier === p.tier;
+          const isSelected = chosen.tier === p.tier;
           return (
-            <div key={p.tier} className={`plan-card${mine ? ' plan-card--mine' : ''}`}>
-              {mine && <div className="plan-card-flag">{active ? 'YOUR PLAN' : 'YOUR SCHOOL SIZE'}</div>}
+            <button
+              key={p.tier}
+              type="button"
+              className={`plan-card${isSelected ? ' plan-card--mine' : ''}`}
+              onClick={() => setSelected(p.tier)}
+              aria-pressed={isSelected}
+            >
+              {isSelected && (
+                <div className="plan-card-flag">{mine ? (active ? 'YOUR PLAN' : 'YOUR SCHOOL SIZE') : 'SELECTED'}</div>
+              )}
               <h4 className="plan-card-name">{p.name}</h4>
               <p className="plan-card-desc">{p.desc}</p>
               <div className="plan-card-price">
@@ -109,7 +129,7 @@ export default function PremiumPlanCards({ subscription, token, onActivated }) {
                     : 'Applies to schools of this size.'}
                 </p>
               )}
-            </div>
+            </button>
           );
         })}
       </div>
@@ -125,9 +145,9 @@ export default function PremiumPlanCards({ subscription, token, onActivated }) {
       {payState !== 'success' ? (
         <div className="sub-pay" style={{ marginTop: 12 }}>
           <label className="sub-pay-label">
-            {active
+            {renewing
               ? `Pay for next year with MTN MoMo — adds 1 year after ${sub?.paid_until ? fmtDate(sub.paid_until) : 'the current period'}`
-              : 'Pay with MTN MoMo'}
+              : `Pay ${chosen.name} with MTN MoMo`}
           </label>
           <div className="sub-pay-row">
             <input
@@ -144,9 +164,10 @@ export default function PremiumPlanCards({ subscription, token, onActivated }) {
               onClick={handlePay}
               disabled={paying || payState === 'pending'}
             >
-              {paying ? 'Sending…' : payState === 'pending' ? 'Waiting for approval…' : active ? 'Book next year' : `Pay ${formatRwf(sub?.price_rwf ?? 300000)}`}
+              {paying ? 'Sending…' : payState === 'pending' ? 'Waiting for approval…' : renewing ? 'Book next year' : `Pay ${formatRwf(charge)}`}
             </button>
           </div>
+          {tierNote && <p className="sub-pay-msg">{tierNote}</p>}
           {message && <p className={`sub-pay-msg ${payState === 'failed' ? 'sub-pay-msg--err' : ''}`}>{message}</p>}
           <p className="sub-pay-alt">
             Prefer bank transfer or cash? Contact UCLASS — we activate your school the same day.
