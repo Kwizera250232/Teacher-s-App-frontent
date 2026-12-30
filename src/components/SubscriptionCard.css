@@ -199,10 +199,10 @@
   background: rgba(15, 23, 42, 0.72);
   backdrop-filter: blur(4px);
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: center;
   overflow-y: auto;
-  padding: 40px 16px;
+  padding: 16px;
   animation: subOverlayIn 0.25s ease both;
 }
 
@@ -212,26 +212,29 @@
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.4);
   width: 100%;
   max-width: 480px;
-  padding: 24px;
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  padding: 20px;
+  margin: auto 0;
   animation: subOverlayIn 0.25s ease both;
 }
 .sub-paywall-panel--wide { max-width: 860px; }
-.sub-paywall-head { text-align: center; margin-bottom: 18px; }
+.sub-paywall-head { text-align: center; margin-bottom: 14px; }
 .sub-paywall-head .sub-card-badge { display: inline-block; }
 .sub-paywall-title {
-  margin: 10px 0 8px;
-  font-size: 26px;
+  margin: 8px 0 6px;
+  font-size: 22px;
   font-weight: 800;
   color: #0f172a;
   letter-spacing: -0.01em;
 }
-.sub-paywall-sub { margin: 0 auto; max-width: 640px; font-size: 14.5px; color: #475569; }
+.sub-paywall-sub { margin: 0 auto; max-width: 640px; font-size: 13.5px; color: #475569; }
 
 /* Two yearly plans side by side (school size decides the rate) */
 .plan-cards {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  gap: 12px;
 }
 @media (max-width: 700px) { .plan-cards { grid-template-columns: 1fr; } }
 
@@ -239,8 +242,8 @@
   position: relative;
   background: #fff;
   border: 1px solid #e2e8f0;
-  border-radius: 16px;
-  padding: 22px 20px;
+  border-radius: 14px;
+  padding: 16px 16px;
   display: flex;
   flex-direction: column;
   text-align: left;
@@ -268,18 +271,18 @@
   border-radius: 999px;
   white-space: nowrap;
 }
-.plan-card-name { margin: 0; font-size: 19px; font-weight: 800; color: #0f172a; }
-.plan-card-desc { margin: 6px 0 0; font-size: 13px; color: #64748b; }
-.plan-card-price { margin-top: 14px; display: flex; align-items: baseline; gap: 6px; }
-.plan-card-amount { font-size: 27px; font-weight: 800; color: #0f172a; letter-spacing: -0.02em; }
-.plan-card-per { font-size: 13px; color: #64748b; }
-.plan-card-features { margin: 14px 0 0; padding: 0; list-style: none; }
+.plan-card-name { margin: 0; font-size: 17px; font-weight: 800; color: #0f172a; }
+.plan-card-desc { margin: 4px 0 0; font-size: 12px; color: #64748b; }
+.plan-card-price { margin-top: 10px; display: flex; align-items: baseline; gap: 6px; }
+.plan-card-amount { font-size: 23px; font-weight: 800; color: #0f172a; letter-spacing: -0.02em; }
+.plan-card-per { font-size: 12px; color: #64748b; }
+.plan-card-features { margin: 10px 0 0; padding: 0; list-style: none; }
 .plan-card-features li {
   position: relative;
-  padding-left: 22px;
-  font-size: 13px;
+  padding-left: 20px;
+  font-size: 12.5px;
   color: #334155;
-  margin-bottom: 7px;
+  margin-bottom: 5px;
 }
 .plan-card-features li::before {
   content: '✓';
