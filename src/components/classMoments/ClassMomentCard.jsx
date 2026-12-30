@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import {
   momentImageUrl,
-  teacherAvatarUrl,
   formatMomentWhen,
   isMomentVideo,
 } from '../../utils/momentImages';
 import ClassMomentReactions from './ClassMomentReactions';
+import MomentAvatar from './MomentAvatar';
 import { canReactToMoment } from '../../utils/momentReactions';
 
 export default function ClassMomentCard({
@@ -33,20 +33,15 @@ export default function ClassMomentCard({
       style={style}
     >
       <header className="cm-soc-post__head">
-        <img
-          className="cm-soc-avatar"
-          src={teacherAvatarUrl(moment.teacher_avatar_path)}
-          alt=""
-        />
+        <MomentAvatar name={moment.teacher_name} avatarPath={moment.teacher_avatar_path} size={40} />
         <div className="cm-soc-post__meta">
           <strong className="cm-soc-post__name">{moment.teacher_name}</strong>
           <div className="cm-soc-post__sub">
-            {moment.school_wide ? (
-              <span className="cm-soc-pill cm-soc-pill--school">🏫 Whole school</span>
-            ) : moment.class_name ? (
-              <span className="cm-soc-pill">{moment.class_name}</span>
-            ) : null}
             <time className="cm-soc-time">{formatMomentWhen(moment.published_at)}</time>
+            <span className="cm-soc-dot" aria-hidden>·</span>
+            <span className="cm-soc-audience" title={moment.school_wide ? 'Shared with the whole school' : `Shared with ${moment.class_name || 'the class'}`}>
+              {moment.school_wide ? '🌍 Whole school' : moment.class_name ? `👥 ${moment.class_name}` : '👥 Class'}
+            </span>
           </div>
         </div>
         {pending && (
@@ -55,6 +50,10 @@ export default function ClassMomentCard({
           </span>
         )}
       </header>
+
+      {moment.description ? (
+        <p className="cm-soc-post__caption">{moment.description}</p>
+      ) : null}
 
       {current && (
         <div className="cm-soc-post__media-wrap">
@@ -89,10 +88,6 @@ export default function ClassMomentCard({
           </div>
         </div>
       )}
-
-      {moment.description ? (
-        <p className="cm-soc-post__caption">{moment.description}</p>
-      ) : null}
 
       {canReact && (
         <footer className="cm-soc-post__footer">

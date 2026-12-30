@@ -23,6 +23,23 @@ export function teacherAvatarUrl(avatarPath) {
   return `${UPLOADS_BASE}/uploads/${String(avatarPath).replace(/^\/+/, '')}`;
 }
 
+const AVATAR_HUES = [211, 262, 340, 18, 152, 96, 280, 200, 24, 330];
+
+/** Deterministic FB-style color for a person's initials avatar. */
+export function avatarColor(name) {
+  const s = String(name || '?');
+  let h = 0;
+  for (let i = 0; i < s.length; i += 1) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+  const hue = AVATAR_HUES[h % AVATAR_HUES.length];
+  return `hsl(${hue} 55% 46%)`;
+}
+
+/** First letters of the first two words — "KWIZERA Jean de Dieu" → "KJ". */
+export function avatarInitials(name) {
+  const parts = String(name || '?').trim().split(/\s+/).filter(Boolean);
+  return ((parts[0]?.[0] || '?') + (parts[1]?.[0] || '')).toUpperCase();
+}
+
 export function formatMomentWhen(iso) {
   if (!iso) return '';
   const d = new Date(iso);

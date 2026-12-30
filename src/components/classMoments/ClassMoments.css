@@ -813,14 +813,35 @@
 
 .cm-soc-post {
   background: #fff;
-  border-radius: 16px;
-  box-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.06),
-    0 4px 16px rgba(0, 0, 0, 0.06);
-  border: 1px solid rgba(0, 0, 0, 0.06);
+  border-radius: 8px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1), 0 2px 8px rgba(0, 0, 0, 0.06);
+  border: 1px solid rgba(0, 0, 0, 0.08);
   overflow: hidden;
   animation: cmSocIn 0.4s ease both;
   max-width: 100%;
+}
+
+/* Facebook-style initials avatar — color circle + letters, photo layered on top */
+.cm-avatar {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 50%;
+  color: #fff;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  overflow: hidden;
+  user-select: none;
+}
+.cm-avatar img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
 }
 
 .cm-soc-post--pending {
@@ -854,8 +875,8 @@
 .cm-soc-post__head {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 14px 14px 10px;
+  gap: 10px;
+  padding: 12px 16px 4px;
 }
 
 .cm-soc-avatar {
@@ -876,17 +897,31 @@
 .cm-soc-post__name {
   display: block;
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 600;
   color: #050505;
-  line-height: 1.25;
+  line-height: 1.3;
 }
 
 .cm-soc-post__sub {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  margin-top: 4px;
+  gap: 4px;
+  margin-top: 1px;
+  font-size: 13px;
+  color: #65676b;
+}
+
+.cm-soc-dot {
+  color: #65676b;
+}
+
+.cm-soc-audience {
+  font-size: 13px;
+  color: #65676b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .cm-soc-pill {
@@ -901,9 +936,9 @@
 }
 
 .cm-soc-time {
-  font-size: 12px;
+  font-size: 13px;
   color: #65676b;
-  font-weight: 500;
+  font-weight: 400;
 }
 
 .cm-soc-sending {
@@ -917,18 +952,15 @@
 }
 
 .cm-soc-post__media-wrap {
-  padding: 0 12px 12px;
+  padding: 0;
+  margin-top: 8px;
 }
 
 .cm-soc-post__media {
   position: relative;
-  border-radius: 14px;
   overflow: hidden;
-  background: #0b141a;
+  background: #f0f2f5;
   max-width: 100%;
-  box-shadow:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.08),
-    0 4px 20px rgba(0, 0, 0, 0.15);
 }
 
 .cm-soc-media-el {
@@ -936,7 +968,7 @@
   width: 100% !important;
   max-width: 100% !important;
   height: auto !important;
-  max-height: min(320px, 50vh) !important;
+  max-height: min(560px, 70vh) !important;
   object-fit: cover;
   vertical-align: top;
 }
@@ -980,18 +1012,17 @@
 
 .cm-soc-post__caption {
   margin: 0;
-  padding: 0 16px 14px;
+  padding: 8px 16px 0;
   font-size: 15px;
-  line-height: 1.45;
+  line-height: 1.4;
   color: #050505;
   white-space: pre-wrap;
   word-break: break-word;
 }
 
 .cm-soc-post__footer {
-  border-top: 1px solid #e4e6eb;
-  padding: 6px 10px 10px;
-  background: #fafbfc;
+  padding: 4px 12px 8px;
+  background: #fff;
 }
 
 .cm-soc-reactions {
@@ -1001,9 +1032,10 @@
 .cm-soc-reaction-tally {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 6px;
-  padding: 4px 8px 8px;
-  font-size: 13px;
+  padding: 8px 4px;
+  font-size: 15px;
   color: #65676b;
 }
 
@@ -1019,6 +1051,8 @@
 .cm-soc-action-bar {
   display: flex;
   gap: 4px;
+  border-top: 1px solid #e4e6eb;
+  padding-top: 4px;
 }
 
 .cm-soc-action {
@@ -1027,12 +1061,12 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 10px 8px;
+  padding: 7px 8px;
   border: none;
-  border-radius: 10px;
+  border-radius: 6px;
   background: transparent;
   color: #65676b;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
   cursor: pointer;
   transition: background 0.15s ease, color 0.15s ease;
@@ -1044,7 +1078,7 @@
 
 .cm-soc-action--active {
   color: #e0245e;
-  background: #fff0f3;
+  background: transparent;
 }
 
 .cm-soc-action__icon {

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../../api';
 import { useAuth } from '../../context/AuthContext';
-import { teacherAvatarUrl, formatMomentWhen } from '../../utils/momentImages';
+import { formatMomentWhen } from '../../utils/momentImages';
+import MomentAvatar from './MomentAvatar';
 import { momentIdNum } from '../../utils/momentReactions';
 
 /** Comment thread under a moment — parents, students and staff all talk here. */
@@ -70,7 +71,7 @@ export default function ClassMomentComments({ moment, token, onCountChange }) {
         ) : (
           comments.map((c) => (
             <div key={c.id} className="cm-comment">
-              <img className="cm-comment__avatar" src={teacherAvatarUrl(c.user_avatar_path)} alt="" />
+              <MomentAvatar name={c.user_name} avatarPath={c.user_avatar_path} size={32} className="cm-comment__avatar" />
               <div className="cm-comment__bubble">
                 <div className="cm-comment__head">
                   <strong>{c.user_name}</strong>

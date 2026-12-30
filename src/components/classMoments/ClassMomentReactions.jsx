@@ -103,7 +103,7 @@ export default function ClassMomentReactions({
           onClick={() => react(mine === '❤️' ? '❤️' : 'like')}
         >
           <span className="cm-soc-action__icon" aria-hidden>
-            {mine === '❤️' ? '❤️' : '🤍'}
+            {mine ? (mine === '❤️' ? '❤️' : mine) : '👍'}
           </span>
           Like
         </button>
