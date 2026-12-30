@@ -234,7 +234,7 @@ function AppShell() {
                   <ProtectedRoute role="teacher"><QuizResults /></ProtectedRoute>
                 } />
                 <Route path="/teacher/report-cards" element={
-                  <ProtectedRoute role={['teacher', 'head_teacher']}><ReportCardManager /></ProtectedRoute>
+                  <ProtectedRoute role="head_teacher"><ReportCardManager /></ProtectedRoute>
                 } />
                 <Route path="/head-teacher/report-cards" element={
                   <ProtectedRoute role={['teacher', 'head_teacher']}><ReportCardManager /></ProtectedRoute>
