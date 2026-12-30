@@ -14,7 +14,7 @@ async function photoFileForShare(imageUrl) {
   }
 }
 
-export default function ClassMomentShareButton({ moment, token }) {
+export default function ClassMomentShareButton({ moment, token, pill = false }) {
   const [busy, setBusy] = useState(false);
 
   const share = async () => {
@@ -61,14 +61,15 @@ export default function ClassMomentShareButton({ moment, token }) {
   return (
     <button
       type="button"
-      className="cm-soc-action cm-soc-action--share"
+      className={`cm-soc-action cm-soc-action--share${pill ? ' cm-pill cm-pill--icon' : ''}`}
       disabled={busy || moment?._pending}
       onClick={share}
+      aria-label="Share"
     >
       <span className="cm-soc-action__icon" aria-hidden>
         ↗
       </span>
-      {busy ? 'Sharing…' : 'Share'}
+      {pill ? (busy ? '…' : '') : (busy ? 'Sharing…' : 'Share')}
     </button>
   );
 }
