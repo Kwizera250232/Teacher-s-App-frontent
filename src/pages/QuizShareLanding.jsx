@@ -174,7 +174,7 @@ export default function QuizShareLanding() {
                 👨‍🏫 Umwarimu (Teacher)
               </Link>
               <Link to={registerLink('head_teacher')} className="btn btn-secondary">
-                🏫 Umuyobozi w&apos;ishuri (HT)
+                🏫 Umuyobozi w&apos;ikigo (HT)
               </Link>
             </div>
             <p className="quiz-share-landing__login">

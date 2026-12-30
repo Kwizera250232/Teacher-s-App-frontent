@@ -109,7 +109,7 @@ export default function Login() {
               required
             />
             <p style={{ fontSize: 12, color: '#64748b', marginTop: 6, lineHeight: 1.4 }}>
-              Umwarimu, Umuyobozi w&apos;ishuri, na Guest — injira ukoresheje imeyili yawe bwite (e.g. Gmail).
+              Umwarimu, Umuyobozi w&apos;ikigo, na Guest — injira ukoresheje imeyili yawe bwite (e.g. Gmail).
               Abanyeshuri bakoresha imeyili y&apos;ishuri <strong>@schoolname.edu</strong>.
             </p>
             {quizShare && (

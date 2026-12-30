@@ -99,7 +99,7 @@ export default function Register() {
           return;
         }
         if (!verifiedSchool && !form.staffSchoolName.trim()) {
-          setError('Andika izina ry\'ishuri.');
+          setError('Andika izina ry\'ikigo.');
           setLoading(false);
           return;
         }
@@ -110,7 +110,7 @@ export default function Register() {
           return;
         }
         if (!schoolId && !verifiedSchool?.id) {
-          setError('Hitamo ishuri.');
+          setError('Hitamo ikigo.');
           setLoading(false);
           return;
         }
@@ -132,10 +132,10 @@ export default function Register() {
 
       if (isStaff) {
         payload.email = form.email.trim().toLowerCase();
-        if (!verifiedSchool && form.staffSchoolId) {
+        if (!verifiedSchool && form.staffSchoolId && form.staffSchoolId !== 'new') {
           payload.school_id = parseInt(form.staffSchoolId, 10) || null;
         }
-        if (!verifiedSchool && !form.staffSchoolId && form.staffSchoolName.trim()) {
+        if (!verifiedSchool && (!form.staffSchoolId || form.staffSchoolId === 'new') && form.staffSchoolName.trim()) {
           payload.staff_school_name = form.staffSchoolName.trim();
         }
       } else if (selectedRole === 'student') {
@@ -203,7 +203,7 @@ export default function Register() {
             <h2>✅ Konti Yoherejwe!</h2>
             <p className="auth-sub" style={{ marginTop: 12, lineHeight: 1.6 }}>
               Konti yawe y'umwarimu yoherejwe.{' '}
-              <strong>Tegereza ko umuyobozi w'ishuri ayemera</strong> mbere yo kwinjira.
+              <strong>Tegereza ko umuyobozi w'ikigo ayemera</strong> mbere yo kwinjira.
               {schoolEmailPreview && (
                 <>
                   <br />
@@ -301,7 +301,7 @@ export default function Register() {
               {(selectedRole === 'teacher' || selectedRole === 'head_teacher') ? (
                 <>
                 <div className="form-group" style={{ position: 'relative' }}>
-                  <label>Izina ry&apos;ishuri *</label>
+                  <label>Izina ry&apos;ikigo *</label>
                   <input
                     type="text"
                     value={verifiedSchool ? verifiedSchool.name : form.staffSchoolName}
@@ -311,7 +311,7 @@ export default function Register() {
                       setSchoolEmailStatus('');
                     }}
                     readOnly={Boolean(verifiedSchool)}
-                    placeholder="Andika izina ry'ishuri ryawe"
+                    placeholder="Andika izina ry'ikigo cyawe"
                     required={!verifiedSchool}
                     autoComplete="off"
                     style={verifiedSchool ? { background: '#f1f5f9' } : undefined}
@@ -350,21 +350,36 @@ export default function Register() {
                           </button>
                         ))}
                         {!exact && (
-                          <div style={{ padding: '8px 14px', fontSize: 12, color: '#64748b', borderTop: matches.length ? '1px solid #f1f5f9' : 'none' }}>
-                            ➕ &quot;{form.staffSchoolName.trim()}&quot; izongerwa nk&apos;ishuri rishya
-                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setForm({ ...form, staffSchoolId: 'new' })}
+                            style={{
+                              display: 'flex', alignItems: 'center', gap: 8, width: '100%', textAlign: 'left',
+                              padding: '10px 14px', border: 'none', borderTop: matches.length ? '1px solid #f1f5f9' : 'none',
+                              background: '#f5f3ff', cursor: 'pointer', fontSize: 13, fontWeight: 700, color: '#6d28d9',
+                            }}
+                            onMouseEnter={(e) => (e.currentTarget.style.background = '#ede9fe')}
+                            onMouseLeave={(e) => (e.currentTarget.style.background = '#f5f3ff')}
+                          >
+                            <span>➕</span> Ongeraho &quot;{form.staffSchoolName.trim()}&quot; nk&apos;ikigo gishya
+                          </button>
                         )}
                       </div>
                     );
                   })()}
-                  {form.staffSchoolId && (
+                  {form.staffSchoolId === 'new' && (
                     <p style={{ fontSize: 12, marginTop: 4, color: '#059669', fontWeight: 600 }}>
-                      ✓ Ishuri ryatoranyijwe — {form.staffSchoolName}
+                      ✓ Ikigo gishya kizongerwaho — {form.staffSchoolName}
+                    </p>
+                  )}
+                  {form.staffSchoolId && form.staffSchoolId !== 'new' && (
+                    <p style={{ fontSize: 12, marginTop: 4, color: '#059669', fontWeight: 600 }}>
+                      ✓ Ikigo cyatoranyijwe — {form.staffSchoolName}
                     </p>
                   )}
                   {!verifiedSchool && !form.staffSchoolId && (
                     <p style={{ fontSize: 12, marginTop: 4, color: '#64748b' }}>
-                      Andika izina ry&apos;ishuri — niba ririba, uhitemo; niba ritariho, ryongerwaho.
+                      Andika izina ry&apos;ikigo — niba kiriba, uhitemo; niba kitariho, kizongerwaho.
                     </p>
                   )}
                 </div>
@@ -403,7 +418,7 @@ export default function Register() {
               ) : (
                 <>
               <div className="form-group">
-                <label>Ishuri</label>
+                <label>Ikigo</label>
                 <select
                   value={form.school_id}
                   onChange={(e) => {
@@ -412,7 +427,7 @@ export default function Register() {
                   }}
                   required={!form.newSchool.trim()}
                 >
-                  <option value="">Hitamo ishuri...</option>
+                  <option value="">Hitamo ikigo...</option>
                   {schools.map((s) => (
                     <option key={s.id} value={s.id}>
                       {s.name}
@@ -421,12 +436,12 @@ export default function Register() {
                 </select>
               </div>
               <div className="form-group">
-                <label>Cyangwa ongeraho ishuri rishya</label>
+                <label>Cyangwa ongeraho ikigo gishya</label>
                 <input
                   type="text"
                   value={form.newSchool}
                   onChange={(e) => setForm({ ...form, newSchool: e.target.value, school_id: '' })}
-                  placeholder="Andika izina ry'ishuri rishya"
+                  placeholder="Andika izina ry'ikigo gishya"
                 />
               </div>
               <div className="form-group">
