@@ -14,7 +14,11 @@ export default function MidTermReportModal({ classId, token, student, onClose, o
   const [comment, setComment] = useState('');
   const [previewHtml, setPreviewHtml] = useState(null);
   const [submitted, setSubmitted] = useState(false);
+  const [folderUrl, setFolderUrl] = useState('');
   const [lockedTerms, setLockedTerms] = useState([]);
+  const [roster, setRoster] = useState([]);
+  const [selectedIds, setSelectedIds] = useState(null);
+  const [showStudents, setShowStudents] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -27,6 +31,7 @@ export default function MidTermReportModal({ classId, token, student, onClose, o
         if (!res.ok) throw new Error(d.error || 'Failed to load');
         if (!alive) return;
         setLockedTerms(d.locked_terms || []);
+        setRoster(d.roster || []);
         setForm({ academic_year: d.academic_year || '', term: d.term || 'I' });
       } catch (e) {
         onError?.(e.message);
@@ -82,20 +87,22 @@ export default function MidTermReportModal({ classId, token, student, onClose, o
     }
   };
 
-  // Send the whole class's reports to the Head Teacher's Reports inbox for review
-  const sendToHT = async () => {
-    setBusy(true); setSubmitted(false);
+  // 📁 teacher's own folder of every report card · 📤 file the folder in the HT's inbox
+  const buildFolder = async (submit) => {
+    setBusy(true); setFolderUrl(''); setSubmitted(false);
     try {
-      const res = await fetch(`${API_BASE}/catmarks/${classId}/midterm-report/folder`, {
+      const res = await fetch(`${API_BASE}/catmarks/${classId}/midterm-report/${submit ? 'submit' : 'folder'}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ teacher_comment: comment, term: form.term, academic_year: form.academic_year }),
+        body: JSON.stringify({ teacher_comment: comment, term: form.term, academic_year: form.academic_year, student_ids: selectedIds }),
       });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(d.error || `Failed (${res.status})`);
-      setSubmitted(true);
+      setFolderUrl(d.folder_url || '');
+      if (submit) setSubmitted(true);
+      else if (d.folder_url) window.open(d.folder_url, '_blank');
     } catch (e) {
-      onError?.(e.message || 'Could not send the reports.');
+      onError?.(e.message || 'Could not build the reports folder.');
     } finally {
       setBusy(false);
     }
@@ -143,7 +150,7 @@ export default function MidTermReportModal({ classId, token, student, onClose, o
                   {busy ? '⏳ …' : '⬇️ Download Word'}
                 </button>
                 <button
-                  type="button" className="btn btn-outline" disabled={busy || termLocked} onClick={sendToHT}
+                  type="button" className="btn btn-outline" disabled={busy || termLocked} onClick={() => buildFolder(true)}
                   style={{ borderColor: '#075e54', color: '#075e54', fontWeight: 700 }}
                 >
                   📤 Send reports to HT
@@ -185,12 +192,47 @@ export default function MidTermReportModal({ classId, token, student, onClose, o
               <label style={lbl}>Teacher's comment on the report</label>
               <textarea
                 rows={3}
-                placeholder="e.g., Steady improvement this mid-term. Encourage more practice in Mathematics."
+                placeholder="Leave empty — a comment is written automatically for each student from their own marks."
                 value={comment}
                 onChange={(e) => setComment(e.target.value)}
                 style={{ ...inp, resize: 'vertical' }}
               />
             </div>
+
+            {roster.length > 0 && (
+              <div style={{ marginTop: 12 }}>
+                <button type="button" className="btn btn-outline btn-sm" style={{ fontSize: 12 }} onClick={() => setShowStudents((v) => !v)}>
+                  👥 {showStudents ? 'Hide students' : `Choose students for the class folder (${selectedIds ? selectedIds.length : roster.length}/${roster.length})`}
+                </button>
+                {showStudents && (
+                  <div style={{ border: '1px solid #e2e8f0', borderRadius: 10, marginTop: 8 }}>
+                    <div style={{ display: 'flex', gap: 8, padding: '6px 10px', borderBottom: '1px solid #f1f5f9', fontSize: 12 }}>
+                      <button type="button" className="btn btn-outline btn-sm" style={{ fontSize: 11, padding: '1px 8px' }} onClick={() => setSelectedIds(null)}>All</button>
+                      <button type="button" className="btn btn-outline btn-sm" style={{ fontSize: 11, padding: '1px 8px' }} onClick={() => setSelectedIds([])}>None</button>
+                      <span style={{ marginLeft: 'auto', color: '#64748b', alignSelf: 'center' }}>{selectedIds ? selectedIds.length : roster.length} selected</span>
+                    </div>
+                    <div style={{ maxHeight: 150, overflowY: 'auto' }}>
+                      {roster.map((s) => {
+                        const checked = selectedIds === null || selectedIds.includes(s.id);
+                        return (
+                          <label key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '5px 10px', fontSize: 13, borderTop: '1px solid #f8fafc', cursor: 'pointer' }}>
+                            <input
+                              type="checkbox" checked={checked}
+                              onChange={() => {
+                                const cur = selectedIds === null ? roster.map((r) => r.id) : [...selectedIds];
+                                const next = checked ? cur.filter((x) => x !== s.id) : [...cur, s.id];
+                                setSelectedIds(next.length === roster.length ? null : next);
+                              }}
+                            />
+                            {s.name}
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
 
             <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', marginTop: 16, flexWrap: 'wrap' }}>
               <button type="button" className="btn btn-secondary" onClick={onClose}>Cancel</button>
@@ -198,7 +240,13 @@ export default function MidTermReportModal({ classId, token, student, onClose, o
                 {busy ? '⏳ Generating…' : '👁 Preview report'}
               </button>
               <button
-                type="button" className="btn btn-outline" disabled={busy || termLocked || !ready} onClick={sendToHT}
+                type="button" className="btn btn-outline" disabled={busy || termLocked || !ready} onClick={() => buildFolder(false)}
+                title="Build every student's report card and open the folder to download them"
+              >
+                📁 Class folder (all .docx)
+              </button>
+              <button
+                type="button" className="btn btn-outline" disabled={busy || termLocked || !ready} onClick={() => buildFolder(true)}
                 title="Build every student's report card and file the folder in the Head Teacher's Reports inbox"
                 style={{ borderColor: '#075e54', color: '#075e54', fontWeight: 700 }}
               >
@@ -208,6 +256,11 @@ export default function MidTermReportModal({ classId, token, student, onClose, o
             {submitted && (
               <p style={{ margin: '10px 0 0', fontSize: 13, color: '#166534', fontWeight: 600 }}>
                 ✅ Sent — the Head Teacher got a notification and the reports folder is now in their Reports inbox for review.
+              </p>
+            )}
+            {folderUrl && (
+              <p style={{ margin: '6px 0 0', fontSize: 12 }}>
+                <a href={folderUrl} target="_blank" rel="noreferrer" style={{ color: '#0b5cad', fontWeight: 700 }}>📁 Open the reports folder</a>
               </p>
             )}
           </>

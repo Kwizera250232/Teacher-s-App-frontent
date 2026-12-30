@@ -5,11 +5,17 @@ import { API_BASE } from '../api';
 export default function HtReportsPanel({ token, onError }) {
   const [busy, setBusy] = useState(false);
   const [subs, setSubs] = useState([]);
+  const [progress, setProgress] = useState([]);
 
   const load = async () => {
     try {
-      const i = await fetch(`${API_BASE}/catmarks/reports-inbox`, { headers: { Authorization: `Bearer ${token}` } }).then((r) => r.json());
+      const h = { headers: { Authorization: `Bearer ${token}` } };
+      const [i, pr] = await Promise.all([
+        fetch(`${API_BASE}/catmarks/reports-inbox`, h).then((r) => r.json()),
+        fetch(`${API_BASE}/catmarks/reports-progress`, h).then((r) => r.json()),
+      ]);
       setSubs(i.submissions || []);
+      setProgress(pr.classes || []);
     } catch (e) {
       onError?.(e.message || 'Could not load reports.');
     }
@@ -59,6 +65,43 @@ export default function HtReportsPanel({ token, onError }) {
           📋 Open Report Cards → Templates
         </a>
       </div>
+
+      {/* ── Live marks progress — fills as teachers record CAT and EXAM marks ── */}
+      {progress.length > 0 && (
+        <div style={card}>
+          <h3 style={{ margin: '0 0 4px', fontSize: 16 }}>📊 Report Card Progress</h3>
+          <p style={{ margin: '0 0 12px', fontSize: 12.5, color: '#64748b' }}>
+            Live marks coverage per class — the bar fills as each teacher records test marks (CAT) and exam marks.
+          </p>
+          {progress.map((c) => (
+            <div key={c.class_id} style={{ marginBottom: 12 }}>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
+                <strong style={{ fontSize: 13 }}>{c.class_name}</strong>
+                <span style={{ fontSize: 11.5, color: '#64748b' }}>{c.teacher_name || ''} · {c.students} students</span>
+                <span style={{ marginLeft: 'auto', fontSize: 12, fontWeight: 800, color: c.yearly_pct >= 80 ? '#166534' : c.yearly_pct >= 40 ? '#92400e' : '#94a3b8' }}>
+                  {c.yearly_pct}%
+                </span>
+              </div>
+              {c.terms.length === 0 && <p style={{ margin: '4px 0 0', fontSize: 12, color: '#cbd5e1' }}>No marks sheets yet.</p>}
+              {c.terms.map((t) => (
+                <div key={t.term} style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 5, fontSize: 11.5 }}>
+                  <span style={{ width: 52, color: '#475569', fontWeight: 700 }}>Term {t.term}</span>
+                  <span style={{ width: 34, color: '#64748b' }}>CAT</span>
+                  <span style={{ flex: 1, height: 7, background: '#f1f5f9', borderRadius: 6, overflow: 'hidden', display: 'block' }}>
+                    <span style={{ display: 'block', height: '100%', width: `${t.cat_pct}%`, background: '#0ea5e9', borderRadius: 6 }} />
+                  </span>
+                  <span style={{ width: 34, textAlign: 'right', color: '#0369a1', fontWeight: 700 }}>{t.cat_pct}%</span>
+                  <span style={{ width: 38, color: '#64748b' }}>EXAM</span>
+                  <span style={{ flex: 1, height: 7, background: '#f1f5f9', borderRadius: 6, overflow: 'hidden', display: 'block' }}>
+                    <span style={{ display: 'block', height: '100%', width: `${t.exam_pct}%`, background: '#8b5cf6', borderRadius: 6 }} />
+                  </span>
+                  <span style={{ width: 34, textAlign: 'right', color: '#6d28d9', fontWeight: 700 }}>{t.exam_pct}%</span>
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* ── Reports inbox ── */}
       <div style={card}>

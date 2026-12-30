@@ -157,7 +157,7 @@ export default function YearlyReportModal({ classId, token, student, onClose, on
 
             <div>
               <label style={lbl}>Class teacher's comment (optional — same on every card)</label>
-              <textarea style={{ ...inp, minHeight: 60 }} value={comment} onChange={(e) => setComment(e.target.value)} placeholder="e.g. A great year of progress." />
+              <textarea style={{ ...inp, minHeight: 60 }} value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Leave empty — a comment is written automatically for each student from their own marks." />
             </div>
 
             <div style={{ display: 'flex', gap: 10, marginTop: 18, flexWrap: 'wrap' }}>

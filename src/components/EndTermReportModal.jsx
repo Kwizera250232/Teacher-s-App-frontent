@@ -227,7 +227,7 @@ export default function EndTermReportModal({ classId, token, student, onClose, o
 
             <div style={{ marginTop: 14 }}>
               <label style={lbl}>Class teacher's comment (optional)</label>
-              <textarea style={{ ...inp, minHeight: 60 }} value={comment} onChange={(e) => setComment(e.target.value)} placeholder="e.g. A focused and hardworking learner." />
+              <textarea style={{ ...inp, minHeight: 60 }} value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Leave empty — a comment is written automatically for each student from their own marks." />
             </div>
 
             {roster.length > 0 && (
