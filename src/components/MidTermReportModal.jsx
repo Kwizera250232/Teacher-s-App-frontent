@@ -265,13 +265,13 @@ export default function MidTermReportModal({ classId, token, student, onClose, o
               </button>
               <button
                 type="button" className="btn btn-outline" disabled={busy || termLocked || !ready} onClick={() => buildFolder(false)}
-                title="Build every student's report card and open the folder to download them"
+                title={termLocked ? 'Approved by the Head Teacher — locked. The HT can reopen it in their Reports inbox.' : !ready ? 'Needs an active report card template and a marks sheet for this term.' : 'Build every selected student\'s report card and open the folder to download them'}
               >
                 📁 Class folder (all .docx)
               </button>
               <button
                 type="button" className="btn btn-outline" disabled={busy || termLocked || !ready} onClick={() => buildFolder(true)}
-                title="Build every student's report card and file the folder in the Head Teacher's Reports inbox"
+                title={termLocked ? 'Approved by the Head Teacher — locked. The HT can reopen it in their Reports inbox.' : !ready ? 'Needs an active report card template and a marks sheet for this term.' : 'Build every selected student\'s report card and file the folder in the Head Teacher\'s Reports inbox'}
                 style={{ borderColor: '#075e54', color: '#075e54', fontWeight: 700 }}
               >
                 {busy ? '⏳ …' : '📤 Send reports to HT'}

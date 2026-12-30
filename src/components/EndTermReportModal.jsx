@@ -296,10 +296,12 @@ export default function EndTermReportModal({ classId, token, student, onClose, o
               <button type="button" className="btn btn-primary" disabled={busy || !ready} onClick={showPreview}>
                 {busy ? '⏳ …' : '👁 Preview report'}
               </button>
-              <button type="button" className="btn btn-outline" disabled={busy || termLocked || !ready} onClick={() => buildFolder(false)}>
+              <button type="button" className="btn btn-outline" disabled={busy || termLocked || !ready} onClick={() => buildFolder(false)}
+                title={termLocked ? 'Approved by the Head Teacher — locked. The HT can reopen it in their Reports inbox.' : !ready ? 'Needs an active report card template and a marks sheet for this term.' : 'Build every selected student\'s card into a downloadable folder'}>
                 📁 Class folder (all .docx)
               </button>
-              <button type="button" className="btn btn-outline" disabled={busy || termLocked || !ready} onClick={() => buildFolder(true)} style={{ borderColor: '#075e54', color: '#075e54', fontWeight: 700 }}>
+              <button type="button" className="btn btn-outline" disabled={busy || termLocked || !ready} onClick={() => buildFolder(true)} style={{ borderColor: '#075e54', color: '#075e54', fontWeight: 700 }}
+                title={termLocked ? 'Approved by the Head Teacher — locked. The HT can reopen it in their Reports inbox.' : !ready ? 'Needs an active report card template and a marks sheet for this term.' : 'Build the folder and file it in the Head Teacher\'s Reports inbox'}>
                 📤 Send reports to HT
               </button>
             </div>
