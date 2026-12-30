@@ -39,6 +39,7 @@ export default function RecordCatMarks({ embeddedClassId, embeddedToken }) {
   const [sendingMarks, setSendingMarks] = useState(false);
   const [sendResult, setSendResult] = useState('');
   const [sheets, setSheets] = useState([]);
+  const [schoolTerm, setSchoolTerm] = useState(1);
   const [activeSheetId, setActiveSheetId] = useState(null);
   const [viewSheetId, setViewSheetId] = useState(null);
   const [examData, setExamData] = useState({ exam: {}, exam_total: 100 });
@@ -62,6 +63,7 @@ export default function RecordCatMarks({ embeddedClassId, embeddedToken }) {
     try {
       const r = await api.get(`/catmarks/${classId}/sheets`, token);
       setSheets(r.sheets || []);
+      setSchoolTerm(Number(r.school_term) || 1);
       setActiveSheetId(r.active_id || null);
       setViewSheetId((v) => (v ?? r.active_id ?? null));
     } catch { /* older API without sheets */ }
@@ -103,6 +105,16 @@ export default function RecordCatMarks({ embeddedClassId, embeddedToken }) {
 
   useEffect(() => { setViewSheetId(null); loadSheets(); }, [classId, token]);
   useEffect(() => { loadData(); }, [classId, token, selectedSubject, viewSheetId]);
+
+  const startNamedSheet = async (name) => {
+    try {
+      const res = await api.post(`/catmarks/${classId}/sheets`, { name }, token);
+      await loadSheets();
+      setViewSheetId(res.sheet?.id ?? null);
+      setStats(null);
+      setError('');
+    } catch (err) { setError(err.message); }
+  };
 
   const addSheet = async () => {
     const n = sheets.length;
@@ -317,6 +329,29 @@ export default function RecordCatMarks({ embeddedClassId, embeddedToken }) {
       )}
       <main className={isEmbedded ? '' : 'class-main'}>
         {error && <p className="alert alert-error">{error}</p>}
+
+        {/* School-term banner — the HT moved the school forward; catch up in one click */}
+        {classId && sheets.length > 0 && (() => {
+          const activeTermNum = sheets.findIndex((s) => s.id === activeSheetId) + 1;
+          if (!activeTermNum || activeTermNum >= schoolTerm) return null;
+          const nextName = `Term ${['I', 'II', 'III', 'IV', 'V', 'VI'][sheets.length] || sheets.length + 1}`;
+          return (
+            <div style={{
+              display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 10,
+              background: '#fffbeb', border: '1px solid #fcd34d', borderRadius: 12, padding: '10px 14px',
+            }}>
+              <span style={{ fontSize: 13, color: '#92400e' }}>
+                🏫 The school is now in <strong>Term {['I', 'II', 'III', 'IV', 'V', 'VI'][schoolTerm - 1] || schoolTerm}</strong> —
+                this class still records marks on <strong>{sheets.find((s) => s.id === activeSheetId)?.name}</strong>.
+                New marks should go to the new term's sheet.
+              </span>
+              <button type="button" className="btn btn-primary btn-sm" style={{ marginLeft: 'auto' }}
+                onClick={() => startNamedSheet(nextName)}>
+                Start {nextName} sheet
+              </button>
+            </div>
+          );
+        })()}
 
         {/* Sheets bar — active sheet receives new marks; archived sheets are view-only */}
         {classId && sheets.length > 0 && (

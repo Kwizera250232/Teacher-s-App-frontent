@@ -6,6 +6,7 @@ export default function HtReportsPanel({ token, onError }) {
   const [busy, setBusy] = useState(false);
   const [subs, setSubs] = useState([]);
   const [progress, setProgress] = useState([]);
+  const [schoolTerm, setSchoolTerm] = useState({ num: 1, label: 'I' });
   const [parents, setParents] = useState([]);
   const [openClass, setOpenClass] = useState(null);
   const [msg, setMsg] = useState({ scope: 'all', target: '', subject: '', text: '' });
@@ -21,6 +22,7 @@ export default function HtReportsPanel({ token, onError }) {
       ]);
       setSubs(i.submissions || []);
       setProgress(pr.classes || []);
+      if (pr.school_term_num) setSchoolTerm({ num: pr.school_term_num, label: pr.school_term });
       setParents(pa.classes || []);
     } catch (e) {
       onError?.(e.message || 'Could not load reports.');
@@ -99,15 +101,44 @@ export default function HtReportsPanel({ token, onError }) {
       {/* ── Live marks progress — fills as teachers record CAT and EXAM marks ── */}
       {progress.length > 0 && (
         <div style={card}>
-          <h3 style={{ margin: '0 0 4px', fontSize: 16 }}>📊 Report Card Progress</h3>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 4 }}>
+            <h3 style={{ margin: 0, fontSize: 16 }}>📊 Report Card Progress</h3>
+            <span style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5, color: '#475569' }}>
+              School term:
+              <select
+                value={schoolTerm.num}
+                disabled={busy}
+                onChange={async (e) => {
+                  const term = Number(e.target.value);
+                  setBusy(true);
+                  try {
+                    await fetch(`${API_BASE}/catmarks/school-term`, {
+                      method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                      body: JSON.stringify({ term }),
+                    }).then((r) => r.json());
+                    setSchoolTerm({ num: term, label: ['I', 'II', 'III', 'IV', 'V', 'VI'][term - 1] || String(term) });
+                  } catch {} finally { setBusy(false); }
+                }}
+                style={{ padding: '4px 8px', borderRadius: 8, border: '1px solid #e2e8f0', fontWeight: 700 }}
+              >
+                {['I', 'II', 'III'].map((r, i) => <option key={r} value={i + 1}>Term {r}</option>)}
+              </select>
+            </span>
+          </div>
           <p style={{ margin: '0 0 12px', fontSize: 12.5, color: '#64748b' }}>
             Live marks coverage per class — the bar fills as each teacher records test marks (CAT) and exam marks.
+            Set the school term once; teachers on an older term get a one-click banner to catch up.
           </p>
           {progress.map((c) => (
             <div key={c.class_id} style={{ marginBottom: 12 }}>
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
                 <strong style={{ fontSize: 13 }}>{c.class_name}</strong>
                 <span style={{ fontSize: 11.5, color: '#64748b' }}>{c.teacher_name || ''} · {c.students} students</span>
+                {c.active_term && c.active_term < schoolTerm.num && (
+                  <span style={{ fontSize: 11, fontWeight: 700, color: '#92400e', background: '#fffbeb', border: '1px solid #fcd34d', borderRadius: 99, padding: '2px 8px' }}>
+                    still on Term {['I', 'II', 'III', 'IV', 'V', 'VI'][c.active_term - 1] || c.active_term}
+                  </span>
+                )}
                 <span style={{ marginLeft: 'auto', fontSize: 12, fontWeight: 800, color: c.yearly_pct >= 80 ? '#166534' : c.yearly_pct >= 40 ? '#92400e' : '#94a3b8' }}>
                   {c.yearly_pct}%
                 </span>
