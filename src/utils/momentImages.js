@@ -20,7 +20,9 @@ export function momentImageUrl(filePath) {
 export function teacherAvatarUrl(avatarPath) {
   if (!avatarPath) return DEFAULT_AVATAR;
   if (avatarPath.startsWith('http')) return avatarPath;
-  return `${UPLOADS_BASE}/uploads/${String(avatarPath).replace(/^\/+/, '')}`;
+  // stored as '/uploads/avatars/x' or bare 'avatars/x' — strip any prefix first
+  const clean = String(avatarPath).replace(/^\/+/, '').replace(/^uploads\//, '');
+  return `${UPLOADS_BASE}/uploads/${clean}`;
 }
 
 const AVATAR_HUES = [211, 262, 340, 18, 152, 96, 280, 200, 24, 330];

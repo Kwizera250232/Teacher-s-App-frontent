@@ -791,13 +791,17 @@
   margin: 0;
   width: 100%;
   padding: 4px 0 12px;
+  display: flex;
+  justify-content: center;
 }
 
 .cm-soc-feed,
 .cm-wa-feed {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
+  width: 100%;
+  max-width: 680px;
 }
 
 @keyframes cmSocIn {
