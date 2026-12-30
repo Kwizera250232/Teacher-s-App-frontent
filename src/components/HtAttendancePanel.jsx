@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { Link } from 'react-router-dom';
 import { attendanceApi } from '../api/attendance';
 
 const CYCLE = ['present', 'late', 'absent', 'excused'];
@@ -27,7 +28,7 @@ const chip = (color, bg, border) => ({
 });
 const card = { background: '#fff', border: '1px solid #e5e7eb', borderRadius: 14, padding: 16, marginBottom: 16 };
 
-export default function HtAttendancePanel({ token, onError, onSuccess }) {
+export default function HtAttendancePanel({ token, onError, onSuccess, basePath = '/teacher' }) {
   const todayStr = () => new Date().toISOString().slice(0, 10);
   const [date, setDate] = useState(todayStr);
   const [view, setView] = useState('overview'); // overview | staff | leave
@@ -119,52 +120,98 @@ export default function HtAttendancePanel({ token, onError, onSuccess }) {
 
       {view === 'overview' && (
         <>
-          {!overview ? <p style={{ color: '#6b7280' }}>Loading…</p> : (
-            <>
-              {(overview.at_risk || []).length > 0 && (
-                <div style={{ ...card, borderColor: '#fca5a5', background: '#fef2f2' }}>
-                  <h3 style={{ margin: '0 0 8px', fontSize: 15, color: '#991b1b' }}>⚠ Possible dropouts — absent 3+ days in a row</h3>
-                  {overview.at_risk.map((s) => (
-                    <div key={`${s.student_id}-${s.class_id}`} style={{ fontSize: 13, padding: '4px 0', color: '#7f1d1d' }}>
-                      <strong>{s.name}</strong> — {s.class_name} · {s.absent_streak} days in a row
-                    </div>
-                  ))}
-                </div>
-              )}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 10 }}>
-                {overview.classes.map((c) => {
-                  const marked = !!c.session_id;
-                  const total = Number(c.present) + Number(c.absent) + Number(c.late) + Number(c.excused || 0);
-                  const pct = marked && total ? Math.round(((Number(c.present) + Number(c.late)) / total) * 100) : null;
-                  return (
-                    <div key={c.id} style={{ ...card, marginBottom: 0 }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <strong style={{ fontSize: 14 }}>{c.name}</strong>
-                        {marked ? (
-                          <span style={chip('#16a34a', '#f0fdf4', '#86efac')}>✓ marked</span>
-                        ) : (
-                          <span style={chip('#d97706', '#fffbeb', '#fcd34d')}>not marked</span>
-                        )}
-                      </div>
-                      <div style={{ marginTop: 8, fontSize: 12, color: '#6b7280' }}>
-                        {marked ? (
-                          <>✓ {c.present} · ◷ {c.late} · ✗ {c.absent}{pct !== null && <> · <strong style={{ color: pct >= 80 ? '#16a34a' : '#d97706' }}>{pct}%</strong></>}</>
-                        ) : (
-                          <>{c.students} students — no roll call yet</>
-                        )}
-                      </div>
-                      {marked && pct !== null && (
-                        <div style={{ marginTop: 6, height: 6, borderRadius: 99, background: '#f3f4f6' }}>
-                          <div style={{ width: `${pct}%`, height: '100%', borderRadius: 99, background: pct >= 80 ? '#16a34a' : pct >= 60 ? '#d97706' : '#dc2626' }} />
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-                {!overview.classes.length && <p style={{ color: '#6b7280' }}>No classes in the school yet.</p>}
+          {!overview ? <p style={{ color: '#6b7280' }}>Loading…</p> : (() => {
+            const withStudents = overview.classes.filter((c) => Number(c.students) > 0);
+            const empty = overview.classes.filter((c) => !Number(c.students));
+            const marked = withStudents.filter((c) => c.session_id);
+            const pending = withStudents.filter((c) => !c.session_id);
+            const totPresent = marked.reduce((n, c) => n + Number(c.present) + Number(c.late), 0);
+            const totMarked = marked.reduce((n, c) => n + Number(c.present) + Number(c.late) + Number(c.absent) + Number(c.excused || 0), 0);
+            const totAbsent = marked.reduce((n, c) => n + Number(c.absent), 0);
+            const schoolPct = totMarked ? Math.round((totPresent / totMarked) * 100) : null;
+            const pctOf = (c) => {
+              const t = Number(c.present) + Number(c.late) + Number(c.absent) + Number(c.excused || 0);
+              return t ? Math.round(((Number(c.present) + Number(c.late)) / t) * 100) : null;
+            };
+            const kpi = (label, value, color) => (
+              <div style={{ ...card, marginBottom: 0, flex: '1 1 150px', padding: '12px 16px' }}>
+                <div style={{ fontSize: 22, fontWeight: 800, color }}>{value}</div>
+                <div style={{ fontSize: 12, color: '#6b7280' }}>{label}</div>
               </div>
-            </>
-          )}
+            );
+            return (
+              <>
+                {(overview.at_risk || []).length > 0 && (
+                  <div style={{ ...card, borderColor: '#fca5a5', background: '#fef2f2' }}>
+                    <h3 style={{ margin: '0 0 8px', fontSize: 15, color: '#991b1b' }}>⚠ Possible dropouts — absent 3+ days in a row</h3>
+                    {overview.at_risk.map((s) => (
+                      <div key={`${s.student_id}-${s.class_id}`} style={{ fontSize: 13, padding: '4px 0', color: '#7f1d1d' }}>
+                        <strong>{s.name}</strong> — {s.class_name} · {s.absent_streak} days in a row
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* morning headline */}
+                <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 16 }}>
+                  {kpi('classes marked today', `${marked.length}/${withStudents.length}`, marked.length === withStudents.length && withStudents.length ? '#16a34a' : '#d97706')}
+                  {kpi('present at school', schoolPct === null ? '—' : `${schoolPct}%`, schoolPct === null ? '#9ca3af' : schoolPct >= 80 ? '#16a34a' : '#d97706')}
+                  {kpi('students absent', totAbsent, totAbsent ? '#dc2626' : '#16a34a')}
+                  {kpi('possible dropouts', overview.at_risk.length, overview.at_risk.length ? '#dc2626' : '#16a34a')}
+                </div>
+
+                {marked.length > 0 && (
+                  <>
+                    <h3 style={{ margin: '0 0 8px', fontSize: 14, color: '#16a34a' }}>✓ Roll call done ({marked.length})</h3>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: 10, marginBottom: 18 }}>
+                      {marked.map((c) => {
+                        const pct = pctOf(c);
+                        return (
+                          <Link key={c.id} to={`${basePath}/classes/${c.id}?tab=Attendance`} style={{ textDecoration: 'none' }}>
+                            <div style={{ ...card, marginBottom: 0, cursor: 'pointer' }}>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+                                <strong style={{ fontSize: 15, color: '#111827' }}>{c.name}</strong>
+                                <strong style={{ fontSize: 17, color: pct >= 80 ? '#16a34a' : pct >= 60 ? '#d97706' : '#dc2626' }}>{pct === null ? '—' : `${pct}%`}</strong>
+                              </div>
+                              <div style={{ fontSize: 12, color: '#6b7280', marginTop: 2 }}>{c.teacher_name || '—'} · {c.students} students</div>
+                              <div style={{ marginTop: 8, height: 6, borderRadius: 99, background: '#f3f4f6' }}>
+                                <div style={{ width: `${pct || 0}%`, height: '100%', borderRadius: 99, background: pct >= 80 ? '#16a34a' : pct >= 60 ? '#d97706' : '#dc2626' }} />
+                              </div>
+                              <div style={{ marginTop: 6, fontSize: 12, color: '#6b7280' }}>
+                                ✓ {c.present} present · ◷ {c.late} late{c.absent > 0 && <> · <strong style={{ color: '#dc2626' }}>✗ {c.absent} absent</strong></>}
+                              </div>
+                            </div>
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  </>
+                )}
+
+                {pending.length > 0 && (
+                  <>
+                    <h3 style={{ margin: '0 0 8px', fontSize: 14, color: '#d97706' }}>◷ Waiting for roll call ({pending.length})</h3>
+                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 18 }}>
+                      {pending.map((c) => (
+                        <Link key={c.id} to={`${basePath}/classes/${c.id}?tab=Attendance`} style={{ textDecoration: 'none' }}>
+                          <span style={{ ...chip('#92400e', '#fffbeb', '#fcd34d'), padding: '8px 14px', fontSize: 13, display: 'inline-block' }}>
+                            {c.name} <span style={{ fontWeight: 400 }}>· {c.teacher_name || '—'} · {c.students} students</span>
+                          </span>
+                        </Link>
+                      ))}
+                    </div>
+                  </>
+                )}
+
+                {empty.length > 0 && (
+                  <div style={{ fontSize: 12, color: '#9ca3af' }}>
+                    {empty.length} empty class{empty.length > 1 ? 'es' : ''} (no students): {empty.map((c) => c.name).join(', ')}
+                  </div>
+                )}
+                {!overview.classes.length && <p style={{ color: '#6b7280' }}>No classes in the school yet.</p>}
+              </>
+            );
+          })()}
         </>
       )}
 

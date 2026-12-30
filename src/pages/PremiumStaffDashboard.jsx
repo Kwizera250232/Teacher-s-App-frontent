@@ -247,7 +247,7 @@ export default function PremiumStaffDashboard({ roleLabel = 'Teacher', basePath 
         {activeTab === 'attendance' && isHeadTeacher && (
           <div style={{ padding: '8px 0' }}>
             {hasSchool ? (
-              <HtAttendancePanel token={token} onError={(msg) => setError(msg)} onSuccess={(msg) => showSuccess(msg)} />
+              <HtAttendancePanel token={token} onError={(msg) => setError(msg)} onSuccess={(msg) => showSuccess(msg)} basePath={basePath} />
             ) : (
               <p style={{ color: '#6B7280', marginTop: 16 }}>Link a school to take staff attendance and manage leave.</p>
             )}
