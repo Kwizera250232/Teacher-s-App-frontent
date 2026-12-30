@@ -1,10 +1,11 @@
 import { api } from '../api';
 
 export const subscriptionApi = {
-  // school subscription status (HT account, paywall card)
-  status: (token) => api.get('/school/subscription', token),
-  pay: (phone, token) => api.post('/school/subscription/pay', { phone }, token),
-  payStatus: (referenceId, token) => api.get(`/school/subscription/pay-status/${referenceId}`, token),
+  // school subscription status (HT account, paywall card) — served under
+  // /api/admin because nginx routes /api/school to a different service
+  status: (token) => api.get('/admin/subscription', token),
+  pay: (phone, token) => api.post('/admin/subscription/pay', { phone }, token),
+  payStatus: (referenceId, token) => api.get(`/admin/subscription/pay-status/${referenceId}`, token),
 
   // admin
   schools: (token) => api.get('/admin/subscriptions/schools', token),
