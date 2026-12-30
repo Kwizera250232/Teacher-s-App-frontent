@@ -11,13 +11,14 @@ export default function AddClassMomentModal({
   classes,
   onClose,
   onPublished,
+  initialDescription = '',
 }) {
   const { user: me } = useAuth();
   const fileInputRef = useRef(null);
   const canPostSchoolWide = ['head_teacher', 'admin'].includes(me?.role);
   const [audience, setAudience] = useState('class'); // 'class' | 'school'
   const [classId, setClassId] = useState(classes[0]?.id ? String(classes[0].id) : '');
-  const [description, setDescription] = useState('');
+  const [description, setDescription] = useState(initialDescription);
   const [files, setFiles] = useState([]);
   const [previews, setPreviews] = useState([]);
   const [preparing, setPreparing] = useState(false);

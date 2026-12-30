@@ -20,6 +20,9 @@ export default function StaffClassNowPanel({ token, classes }) {
   const [loading, setLoading] = useState(true);
   const [showAdd, setShowAdd] = useState(false);
   const [feedTab, setFeedTab] = useState('moments');
+  const [composerText, setComposerText] = useState('');
+  const [pinnedAnns, setPinnedAnns] = useState([]);
+  const [classStatus, setClassStatus] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
   const loadFeedRef = useRef(null);
 
@@ -39,7 +42,15 @@ export default function StaffClassNowPanel({ token, classes }) {
 
   useEffect(() => {
     loadFeed();
-  }, [loadFeed]);
+    api.get('/parent/school/announcements', token)
+      .then((rows) => setPinnedAnns((Array.isArray(rows) ? rows : []).filter((a) => a.is_pinned).slice(0, 3)))
+      .catch(() => {});
+    if (isHeadTeacher) {
+      api.get('/attendance/school/overview', token)
+        .then((d) => setClassStatus(d))
+        .catch(() => {});
+    }
+  }, [loadFeed, token, isHeadTeacher]);
 
   useEffect(() => {
     const hasPending = moments.some((m) => m._pending);
@@ -125,21 +136,32 @@ export default function StaffClassNowPanel({ token, classes }) {
 
       {canPost && (
         <div className="cm-composer">
-          <button type="button" className="cm-composer__input" onClick={() => setShowAdd(true)}>
+          <div className="cm-composer__input">
             <MomentAvatar name={user?.name} avatarPath={user?.avatar_url || user?.avatar_path} size={38} />
-            <span>Share a classroom moment with {scopeName}…</span>
-          </button>
+            <input
+              type="text"
+              placeholder={`Share a classroom moment with ${scopeName}…`}
+              value={composerText}
+              onChange={(e) => setComposerText(e.target.value)}
+              onFocus={() => setShowAdd(true)}
+            />
+          </div>
           <div className="cm-composer__actions">
             <button type="button" className="cm-composer-chip" onClick={() => setShowAdd(true)}>📷 Photo/Video</button>
             <button type="button" className="cm-composer-chip" onClick={() => setShowAdd(true)}>😊 Shoutout</button>
             <button type="button" className="cm-composer-chip" onClick={() => setShowAdd(true)}>📊 Quick Poll</button>
+            <span className="cm-composer__audience">👥 {isHeadTeacher ? 'Students & Parents' : 'Class'}</span>
+            <button type="button" className="cm-composer__post" onClick={() => setShowAdd(true)}>Post</button>
           </div>
         </div>
       )}
 
       {!canPost ? (
         <p className="phub-muted">Create or open a class first, then share a moment.</p>
-      ) : feedTab !== 'moments' ? (
+      ) : (
+      <div className="cm-showcase-layout">
+        <div className="cm-showcase-main">
+        {feedTab !== 'moments' ? (
         <div className="cm-empty-state">
           <span className="cm-empty-icon">{TABS.find((t) => t.id === feedTab)?.icon}</span>
           <p>No {TABS.find((t) => t.id === feedTab)?.label.toLowerCase()} yet — they&apos;re coming to the showcase soon.</p>
@@ -177,13 +199,64 @@ export default function StaffClassNowPanel({ token, classes }) {
           </div>
         </div>
       )}
+        </div>
+
+        <aside className="cm-showcase-rail">
+          <div className="cm-rail-card">
+            <div className="cm-rail-card__title">📌 Pinned Announcements</div>
+            {pinnedAnns.length === 0 ? (
+              <p className="cm-rail-empty">No pinned announcements.</p>
+            ) : pinnedAnns.map((a) => (
+              <div key={a.id} className="cm-rail-ann">
+                <strong>{a.title}</strong>
+                <p>{String(a.body || '').slice(0, 90)}{String(a.body || '').length > 90 ? '…' : ''}</p>
+              </div>
+            ))}
+          </div>
+
+          <div className="cm-rail-card">
+            <div className="cm-rail-card__title">🏆 Recent Student Shoutouts</div>
+            <p className="cm-rail-empty">No shoutouts yet — celebrate a student's great work and it shows up here.</p>
+          </div>
+
+          <div className="cm-rail-card">
+            <div className="cm-rail-card__title">📊 Class Status</div>
+            {!classStatus ? (
+              <p className="cm-rail-empty">Today's attendance summary appears here.</p>
+            ) : (
+              (() => {
+                const total = classStatus.classes.reduce((a, c) => a + Number(c.students || 0), 0);
+                const present = classStatus.classes.reduce((a, c) => a + Number(c.present || 0), 0);
+                return (
+                  <>
+                    <p className="cm-rail-status">
+                      <strong>{present}/{total}</strong> students present today
+                    </p>
+                    <div className="cm-rail-status__bars">
+                      {classStatus.classes.slice(0, 5).map((c) => (
+                        <div key={c.id} className="cm-rail-status__row">
+                          <span>{c.name}</span>
+                          <span>{c.session_id ? `${c.present}/${c.students}` : `${c.students} enrolled`}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                );
+              })()
+            )}
+          </div>
+        </aside>
+      </div>
+      )}
 
       {showAdd && (
         <AddClassMomentModal
           token={token}
           classes={classes}
+          initialDescription={composerText}
           onClose={() => setShowAdd(false)}
           onPublished={(moment) => {
+            setComposerText('');
             setMoments((prev) => {
               const id = momentIdNum(moment.id);
               const withoutDup = prev.filter((m) => momentIdNum(m.id) !== id && !m._pending);

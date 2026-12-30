@@ -1682,3 +1682,58 @@ button.cm-tally-item--comments:hover { color: #0f766e; }
   cursor: pointer; backdrop-filter: blur(4px);
 }
 .cm-lightbox__nav button:hover { background: rgba(255,255,255,.3); }
+
+/* Desktop 2-column showcase: feed + right rail */
+.cm-showcase-layout { display: flex; gap: 20px; align-items: flex-start; }
+.cm-showcase-main { flex: 1; min-width: 0; }
+.cm-showcase-rail {
+  width: 280px; flex-shrink: 0; display: flex; flex-direction: column;
+  gap: 14px; position: sticky; top: 12px;
+}
+.cm-rail-card {
+  background: #fff; border: 1px solid #e8edf2; border-radius: 14px;
+  padding: 14px 16px; box-shadow: 0 1px 3px rgba(15,23,42,.05);
+}
+.cm-rail-card__title {
+  font-size: 13.5px; font-weight: 800; color: #0f172a; margin-bottom: 10px;
+  display: flex; align-items: center; gap: 6px;
+}
+.cm-rail-empty { font-size: 12.5px; color: #94a3b8; margin: 0; line-height: 1.45; }
+.cm-rail-ann { border-top: 1px solid #f1f5f9; padding: 9px 0; }
+.cm-rail-ann:first-of-type { border-top: none; padding-top: 0; }
+.cm-rail-ann strong { font-size: 12.5px; color: #1e293b; display: block; }
+.cm-rail-ann p { font-size: 12px; color: #64748b; margin: 3px 0 0; line-height: 1.45; }
+.cm-rail-status { font-size: 13px; color: #475569; margin: 0 0 8px; }
+.cm-rail-status strong { color: #15803d; font-size: 15px; }
+.cm-rail-status__bars { display: flex; flex-direction: column; gap: 6px; }
+.cm-rail-status__row {
+  display: flex; justify-content: space-between; gap: 8px;
+  font-size: 12px; color: #64748b; border-top: 1px solid #f8fafc; padding-top: 6px;
+}
+.cm-rail-status__row span:last-child { font-weight: 700; color: #334155; }
+
+/* Composer input + post row */
+.cm-composer__input input {
+  flex: 1; padding: 11px 16px; border-radius: 999px; border: none;
+  background: #f1f5f9; color: #1e293b; font-size: 13.5px; outline: none;
+}
+.cm-composer__input input:focus { background: #e8edf2; }
+.cm-composer__input input::placeholder { color: #94a3b8; }
+.cm-composer__audience {
+  margin-left: auto; display: inline-flex; align-items: center; gap: 5px;
+  font-size: 12px; font-weight: 700; color: #64748b;
+}
+.cm-composer__post {
+  padding: 8px 22px; border-radius: 999px; border: none;
+  background: #16a34a; color: #fff; font-size: 13px; font-weight: 800;
+  cursor: pointer; transition: background .15s ease;
+}
+.cm-composer__post:hover { background: #15803d; }
+
+@media (max-width: 900px) {
+  .cm-showcase-layout { flex-direction: column; }
+  .cm-showcase-rail { width: 100%; position: static; }
+}
+
+.cm-showcase-main .cm-soc-feed-wrap { justify-content: flex-start; }
+.cm-showcase-main .cm-soc-feed { max-width: 640px; margin: 0; }
