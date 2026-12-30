@@ -171,7 +171,27 @@ export default function MidTermReportModal({ classId, token, student, onClose, o
             <div>
               <label style={lbl}>Subjects on the uploaded report card ({subjects.length})</label>
               <div style={{ border: '1px solid #e2e8f0', borderRadius: 10, overflow: 'hidden' }}>
-                {subjects.map((s, i) => (
+                {subjects.map((s, i) => {
+                  // the card's bottom rows shown with their live values
+                  if (s.kind && s.kind !== 'subject') {
+                    const meta = card?.summary || {};
+                    const val = s.kind === 'position'
+                      ? (meta.class_position != null ? `${meta.class_position} out of ${meta.class_size || '—'}` : '—')
+                      : s.kind === 'comment'
+                        ? (comment || meta.class_teacher_comment || '—')
+                        : (meta.overall_average != null ? `${meta.overall_average}%` : '—');
+                    return (
+                      <div
+                        key={`${s.label}-${i}`}
+                        style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 10px', borderTop: i ? '1px solid #f1f5f9' : 'none', fontSize: 13, background: '#f8fafc' }}
+                      >
+                        <span style={{ color: '#94a3b8', width: 20 }}>{i + 1}.</span>
+                        <span style={{ flex: 1, fontWeight: 700, color: '#475569' }}>{s.label}</span>
+                        <span style={{ fontSize: 12, color: '#0f172a', fontWeight: 600, fontStyle: s.kind === 'comment' ? 'italic' : 'normal', maxWidth: '55%', textAlign: 'right' }}>{val}</span>
+                      </div>
+                    );
+                  }
+                  return (
                     <div
                       key={`${s.label}-${i}`}
                       style={{
@@ -181,9 +201,13 @@ export default function MidTermReportModal({ classId, token, student, onClose, o
                     >
                       <span style={{ color: '#94a3b8', width: 20 }}>{i + 1}.</span>
                       <span style={{ flex: 1, fontWeight: 600 }}>{s.label}</span>
-                      <span style={{ color: s.cat ? '#166534' : '#cbd5e1', fontWeight: 600, minWidth: 54, textAlign: 'right' }}>{s.cat ? `${s.cat.raw}/${s.cat.out_of}` : 'no marks'}</span>
+                      <span style={{ color: s.cat ? '#166534' : '#cbd5e1', fontWeight: 600, minWidth: 90, textAlign: 'right' }}>
+                        {s.cat ? `${s.cat.raw}/${s.cat.out_of}` : 'no marks'}
+                        {s.percentage != null && <span style={{ fontSize: 10, color: '#16a34a' }}> {s.percentage}%</span>}
+                      </span>
                     </div>
-                ))}
+                  );
+                })}
                 {!subjects.length && <p style={{ margin: 0, padding: 12, fontSize: 13, color: '#94a3b8' }}>The subjects appear here once the Head Teacher uploads the report card.</p>}
               </div>
             </div>

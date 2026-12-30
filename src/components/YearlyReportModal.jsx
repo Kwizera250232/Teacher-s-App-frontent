@@ -140,12 +140,29 @@ export default function YearlyReportModal({ classId, token, student, onClose, on
 
             {card?.subjects?.length > 0 && (
               <div style={{ border: '1px solid #e2e8f0', borderRadius: 10, overflow: 'hidden', marginBottom: 14 }}>
-                {card.subjects.map((s, i) => (
-                  <div key={`${s.label}-${i}`} style={{ display: 'flex', gap: 8, padding: '6px 10px', borderTop: i ? '1px solid #f1f5f9' : 'none', fontSize: 13 }}>
-                    <span style={{ flex: 1, fontWeight: 600 }}>{s.label}</span>
-                    <span style={{ color: s.percentage == null ? '#cbd5e1' : '#166534', fontWeight: 600 }}>{s.percentage == null ? 'no marks' : `${s.percentage}%`}</span>
-                  </div>
-                ))}
+                {card.subjects.map((s, i) => {
+                  // the card's bottom rows shown with their live values
+                  if (s.kind && s.kind !== 'subject') {
+                    const meta = card?.summary || {};
+                    const val = s.kind === 'position'
+                      ? (meta.class_position != null ? `${meta.class_position} out of ${meta.class_size || '—'}` : '—')
+                      : s.kind === 'comment'
+                        ? (comment || meta.class_teacher_comment || '—')
+                        : (meta.overall_average != null ? `${meta.overall_average}%` : '—');
+                    return (
+                      <div key={`${s.label}-${i}`} style={{ display: 'flex', gap: 8, padding: '6px 10px', borderTop: i ? '1px solid #f1f5f9' : 'none', fontSize: 13, background: '#f8fafc' }}>
+                        <span style={{ flex: 1, fontWeight: 700, color: '#475569' }}>{s.label}</span>
+                        <span style={{ fontSize: 12, color: '#0f172a', fontWeight: 600, fontStyle: s.kind === 'comment' ? 'italic' : 'normal', maxWidth: '55%', textAlign: 'right' }}>{val}</span>
+                      </div>
+                    );
+                  }
+                  return (
+                    <div key={`${s.label}-${i}`} style={{ display: 'flex', gap: 8, padding: '6px 10px', borderTop: i ? '1px solid #f1f5f9' : 'none', fontSize: 13 }}>
+                      <span style={{ flex: 1, fontWeight: 600 }}>{s.label}</span>
+                      <span style={{ color: s.percentage == null ? '#cbd5e1' : '#166534', fontWeight: 600 }}>{s.percentage == null ? 'no marks' : `${s.percentage}%`}</span>
+                    </div>
+                  );
+                })}
               </div>
             )}
 

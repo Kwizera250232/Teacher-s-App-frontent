@@ -61,6 +61,15 @@ export default function EndTermReportModal({ classId, token, student, onClose, o
 
   const setExam = (i, v) => setSubjects((list) => list.map((s, idx) => (idx === i ? { ...s, exam: v, dirty: true } : s)));
   const filledCount = subjects.filter((s) => s.exam !== '' && s.exam !== null && s.exam !== undefined).length;
+  // the % the card itself prints: CAT and EXAM combined with the card's own weights
+  const cw = card?.weights?.cat || 1; const ew = card?.weights?.exam || 1;
+  const cardPct = (s) => {
+    const cp = s.cat ? (s.cat.raw / s.cat.out_of) * 100 : null;
+    const ev = s.exam === '' || s.exam === null || s.exam === undefined ? null : Number(s.exam);
+    const ep = ev !== null && Number.isFinite(ev) ? (ev / (s.dirty || s.examOutOf == null ? examTotal : s.examOutOf)) * 100 : null;
+    const wsum = (cp !== null ? cw : 0) + (ep !== null ? ew : 0);
+    return wsum ? Math.round(((cp ?? 0) * cw + (ep ?? 0) * ew) / wsum * 10) / 10 : null;
+  };
   const termLocked = lockedTerms.some((l) => l.report_type === 'end_term' && String(l.term || '') === String(form.term || ''));
 
   const ready = Boolean(card?.template && card.has_sheet);
@@ -202,26 +211,43 @@ export default function EndTermReportModal({ classId, token, student, onClose, o
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 90px 90px', gap: 8, padding: '7px 10px', background: '#f8fafc', fontSize: 11, fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>
                 <span>Subject</span><span style={{ textAlign: 'center' }}>CAT total</span><span style={{ textAlign: 'center' }}>EXAM /{examTotal}</span>
               </div>
-              {subjects.map((s, i) => (
-                <div key={`${s.label}-${i}`} style={{ display: 'grid', gridTemplateColumns: '1fr 90px 90px', gap: 8, padding: '5px 10px', borderTop: '1px solid #f1f5f9', alignItems: 'center', fontSize: 13 }}>
-                  <span style={{ fontWeight: 600 }}>{s.label}{s.examOutOf && s.examOutOf !== examTotal && !s.dirty ? <small style={{ color: '#64748b' }}> (exam /{s.examOutOf})</small> : null}</span>
-                  <span style={{ textAlign: 'center', color: s.cat == null ? '#cbd5e1' : '#166534', fontWeight: 700, fontSize: 13, lineHeight: 1.2 }}>
-                    {s.cat == null ? '—' : (
-                      <>
-                        {s.cat.raw}/{s.cat.out_of}
-                        <span style={{ display: 'block', fontSize: 10, color: '#16a34a' }}>{Math.round((s.cat.raw / s.cat.out_of) * 1000) / 10}%</span>
-                      </>
-                    )}
-                  </span>
-                  <input
-                    type="number" min="0" max={examTotal} value={s.exam}
-                    onChange={(e) => setExam(i, e.target.value)}
-                    disabled={termLocked || !card?.has_sheet}
-                    placeholder="—"
-                    style={{ padding: '6px 8px', borderRadius: 7, border: '1.5px solid #cbd5e1', fontSize: 14, textAlign: 'center', width: '100%', boxSizing: 'border-box' }}
-                  />
-                </div>
-              ))}
+              {subjects.map((s, i) => {
+                // the card's bottom rows are shown with their live values — not mark inputs
+                if (s.kind && s.kind !== 'subject') {
+                  const meta = card?.summary || {};
+                  const val = s.kind === 'position'
+                    ? (meta.class_position != null ? `${meta.class_position} out of ${meta.class_size || '—'}` : '—')
+                    : s.kind === 'comment'
+                      ? (comment || meta.class_teacher_comment || '—')
+                      : (meta.overall_average != null ? `${meta.overall_average}%` : '—');
+                  return (
+                    <div key={`${s.label}-${i}`} style={{ display: 'grid', gridTemplateColumns: '1fr 180px', gap: 8, padding: '5px 10px', borderTop: '1px solid #f1f5f9', alignItems: 'center', fontSize: 13, background: '#f8fafc' }}>
+                      <span style={{ fontWeight: 700, color: '#475569' }}>{s.label}</span>
+                      <span style={{ fontSize: 12, color: '#0f172a', fontWeight: 600, fontStyle: s.kind === 'comment' ? 'italic' : 'normal' }}>{val}</span>
+                    </div>
+                  );
+                }
+                return (
+                  <div key={`${s.label}-${i}`} style={{ display: 'grid', gridTemplateColumns: '1fr 90px 90px', gap: 8, padding: '5px 10px', borderTop: '1px solid #f1f5f9', alignItems: 'center', fontSize: 13 }}>
+                    <span style={{ fontWeight: 600 }}>{s.label}{s.examOutOf && s.examOutOf !== examTotal && !s.dirty ? <small style={{ color: '#64748b' }}> (exam /{s.examOutOf})</small> : null}</span>
+                    <span style={{ textAlign: 'center', color: s.cat == null ? '#cbd5e1' : '#166534', fontWeight: 700, fontSize: 13, lineHeight: 1.2 }}>
+                      {s.cat == null ? '—' : (
+                        <>
+                          {s.cat.raw}/{s.cat.out_of}
+                          <span style={{ display: 'block', fontSize: 10, color: '#16a34a' }}>{cardPct(s) ?? '—'}%</span>
+                        </>
+                      )}
+                    </span>
+                    <input
+                      type="number" min="0" max={examTotal} value={s.exam}
+                      onChange={(e) => setExam(i, e.target.value)}
+                      disabled={termLocked || !card?.has_sheet}
+                      placeholder="—"
+                      style={{ padding: '6px 8px', borderRadius: 7, border: '1.5px solid #cbd5e1', fontSize: 14, textAlign: 'center', width: '100%', boxSizing: 'border-box' }}
+                    />
+                  </div>
+                );
+              })}
               {!subjects.length && <p style={{ margin: 0, padding: 12, fontSize: 13, color: '#94a3b8' }}>The subjects appear here once the Head Teacher uploads the report card.</p>}
             </div>
 

@@ -6,21 +6,51 @@ export default function HtReportsPanel({ token, onError }) {
   const [busy, setBusy] = useState(false);
   const [subs, setSubs] = useState([]);
   const [progress, setProgress] = useState([]);
+  const [parents, setParents] = useState([]);
+  const [openClass, setOpenClass] = useState(null);
+  const [msg, setMsg] = useState({ scope: 'all', target: '', subject: '', text: '' });
+  const [msgResult, setMsgResult] = useState('');
 
   const load = async () => {
     try {
       const h = { headers: { Authorization: `Bearer ${token}` } };
-      const [i, pr] = await Promise.all([
+      const [i, pr, pa] = await Promise.all([
         fetch(`${API_BASE}/catmarks/reports-inbox`, h).then((r) => r.json()),
         fetch(`${API_BASE}/catmarks/reports-progress`, h).then((r) => r.json()),
+        fetch(`${API_BASE}/catmarks/reports-parents`, h).then((r) => r.json()),
       ]);
       setSubs(i.submissions || []);
       setProgress(pr.classes || []);
+      setParents(pa.classes || []);
     } catch (e) {
       onError?.(e.message || 'Could not load reports.');
     }
   };
   useEffect(() => { load(); }, [token]); // eslint-disable-line
+
+  const sendParentMsg = async () => {
+    setBusy(true); setMsgResult('');
+    try {
+      const body = { scope: msg.scope, subject: msg.subject, message: msg.text };
+      if (msg.scope === 'class') body.class_id = msg.target;
+      if (msg.scope === 'student') body.student_id = msg.target;
+      const res = await fetch(`${API_BASE}/catmarks/reports-parents/message`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify(body),
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d.error || `Failed (${res.status})`);
+      setMsgResult(`✅ Sent to ${d.students} student${d.students === 1 ? '' : 's'} — ${d.emailed} email${d.emailed === 1 ? '' : 's'}, ${d.notified} in-app notification${d.notified === 1 ? '' : 's'}${d.no_contact ? ` · ${d.no_contact} with no contact` : ''}.`);
+      setMsg((m) => ({ ...m, text: '' }));
+    } catch (e) {
+      onError?.(e.message || 'Could not send the message.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const allStudents = parents.flatMap((c) => c.students.map((s) => ({ ...s, class_name: c.class_name })));
+  const withContact = allStudents.filter((s) => s.parent_email || (s.parents || []).length).length;
 
 
   const act = async (id, action) => {
@@ -100,6 +130,98 @@ export default function HtReportsPanel({ token, onError }) {
               ))}
             </div>
           ))}
+        </div>
+      )}
+
+      {/* ── Parents directory — every student's parent email teachers saved in Weekly
+          Reports, grouped by class. Message the whole school, one class, or one parent. ── */}
+      {parents.length > 0 && (
+        <div style={card}>
+          <h3 style={{ margin: '0 0 4px', fontSize: 16 }}>👨‍👩‍👧 Parents — contacts &amp; announcements</h3>
+          <p style={{ margin: '0 0 12px', fontSize: 12.5, color: '#64748b' }}>
+            {allStudents.length} students · {withContact} with a parent contact — emails teachers saved in <strong>Weekly Reports</strong> plus linked parent accounts.
+            Use the box below for assembly notices, report-card days, fee reminders…
+          </p>
+          <div style={{ border: '1px solid #e2e8f0', borderRadius: 10, overflow: 'hidden', marginBottom: 12 }}>
+            {parents.map((c) => (
+              <div key={c.class_id} style={{ borderTop: '1px solid #f1f5f9' }}>
+                <button
+                  type="button"
+                  onClick={() => setOpenClass(openClass === c.class_id ? null : c.class_id)}
+                  style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', background: '#f8fafc', border: 'none', cursor: 'pointer', fontSize: 13, fontWeight: 700, textAlign: 'left' }}
+                >
+                  <span>{openClass === c.class_id ? '▾' : '▸'}</span>
+                  <span style={{ flex: 1 }}>{c.class_name}</span>
+                  <span style={{ fontSize: 11.5, color: '#64748b', fontWeight: 600 }}>
+                    {c.students.filter((s) => s.parent_email || (s.parents || []).length).length}/{c.students.length} contacts
+                  </span>
+                </button>
+                {openClass === c.class_id && (
+                  <div style={{ maxHeight: 260, overflowY: 'auto' }}>
+                    {c.students.map((s) => {
+                      const contact = s.parent_email || (s.parents || [])[0]?.email || '';
+                      return (
+                        <div key={s.student_id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '5px 12px 5px 30px', fontSize: 12.5, borderTop: '1px solid #f8fafc' }}>
+                          <span style={{ flex: 1, fontWeight: 600 }}>{s.name}</span>
+                          <span style={{ color: contact ? '#0b5cad' : '#cbd5e1' }}>{contact || 'no parent contact'}</span>
+                          <button
+                            type="button" className="btn btn-outline btn-sm" style={{ fontSize: 11, padding: '1px 8px' }}
+                            disabled={!contact && !(s.parents || []).length}
+                            onClick={() => setMsg((m) => ({ ...m, scope: 'student', target: String(s.student_id) }))}
+                            title="Message this student's parent"
+                          >✉</button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10, marginBottom: 10 }}>
+            <div>
+              <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#374151', marginBottom: 4 }}>Send to</label>
+              <select
+                style={{ width: '100%', padding: '8px 10px', borderRadius: 8, border: '1.5px solid #e2e8f0', fontSize: 13, boxSizing: 'border-box' }}
+                value={`${msg.scope}:${msg.target}`}
+                onChange={(e) => {
+                  const [scope, target] = e.target.value.split(':');
+                  setMsg((m) => ({ ...m, scope, target: target || '' }));
+                }}
+              >
+                <option value="all:">🏫 Whole school ({allStudents.length} students)</option>
+                {parents.map((c) => <option key={c.class_id} value={`class:${c.class_id}`}>📚 {c.class_name} ({c.students.length})</option>)}
+                {msg.scope === 'student' && (
+                  <option value={`student:${msg.target}`}>👤 {allStudents.find((s) => String(s.student_id) === String(msg.target))?.name || 'Selected student'}</option>
+                )}
+              </select>
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#374151', marginBottom: 4 }}>Subject (optional)</label>
+              <input
+                style={{ width: '100%', padding: '8px 10px', borderRadius: 8, border: '1.5px solid #e2e8f0', fontSize: 13, boxSizing: 'border-box' }}
+                value={msg.subject} onChange={(e) => setMsg((m) => ({ ...m, subject: e.target.value }))}
+                placeholder="e.g. General assembly — Friday 9:00"
+              />
+            </div>
+          </div>
+          <textarea
+            style={{ width: '100%', padding: '9px 11px', borderRadius: 8, border: '1.5px solid #e2e8f0', fontSize: 13, minHeight: 60, boxSizing: 'border-box', resize: 'vertical' }}
+            value={msg.text} onChange={(e) => setMsg((m) => ({ ...m, text: e.target.value }))}
+            placeholder="e.g. Dear parents, report cards will be given out on Friday at the general assembly…"
+          />
+          <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginTop: 8, flexWrap: 'wrap' }}>
+            <button
+              type="button" className="btn btn-primary" disabled={busy || !msg.text.trim() || (msg.scope !== 'all' && !msg.target)}
+              onClick={sendParentMsg}
+            >
+              {busy ? '⏳ …' : '📤 Send to parents'}
+            </button>
+            {msg.scope === 'student' && msg.target && (
+              <button type="button" className="btn btn-outline btn-sm" style={{ fontSize: 12 }} onClick={() => setMsg((m) => ({ ...m, scope: 'all', target: '' }))}>↩ Back to whole school</button>
+            )}
+          </div>
+          {msgResult && <p style={{ margin: '8px 0 0', fontSize: 12.5, color: '#166534', fontWeight: 600 }}>{msgResult}</p>}
         </div>
       )}
 
