@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { reportCardsApi } from '../../api/reportCards';
+import { subscriptionApi } from '../../api/subscription';
+import SubscriptionCard from '../../components/SubscriptionCard';
 import TemplateManager from '../../components/reportCards/TemplateManager';
 import PeriodsPanel from '../../components/reportCards/PeriodsPanel';
 import SchoolDetailsPanel from '../../components/reportCards/SchoolDetailsPanel';
@@ -18,6 +20,12 @@ export default function ReportCardManager() {
   const [tab, setTab] = useState('dashboard');
   const [stats, setStats] = useState(null);
   const [error, setError] = useState('');
+  const [subscription, setSubscription] = useState(undefined);
+
+  useEffect(() => {
+    if (!token || user?.role === 'admin') return;
+    subscriptionApi.status(token).then(setSubscription).catch(() => setSubscription(null));
+  }, [token]);
 
   const loadStats = () => {
     reportCardsApi.dashboard(token).then(setStats).catch((e) => setError(e.message));
@@ -42,6 +50,15 @@ export default function ReportCardManager() {
 
       {error && <div className="rc-errbox">{error}</div>}
 
+      {subscription != null && subscription.active === false ? (
+        <SubscriptionCard
+          subscription={subscription}
+          token={token}
+          feature="Report Cards"
+          onActivated={(sub) => setSubscription(sub)}
+        />
+      ) : (
+      <>
       <div className="rc-tabs">
         {tabs.map((t) => (
           <button key={t.id} type="button" className={`rc-tab${tab === t.id ? ' active' : ''}`} onClick={() => setTab(t.id)}>{t.label}</button>
@@ -83,6 +100,8 @@ export default function ReportCardManager() {
       {tab === 'periods' && isAdmin && <PeriodsPanel token={token} />}
       {tab === 'generate' && <GeneratePanel token={token} isAdmin={isAdmin} onDone={() => { setTab('jobs'); loadStats(); }} />}
       {tab === 'jobs' && <JobsPanel token={token} isAdmin={isAdmin} onChanged={loadStats} />}
+      </>
+      )}
     </div>
   );
 }

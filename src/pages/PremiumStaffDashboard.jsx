@@ -18,6 +18,8 @@ import StaffChatsPanel from '../components/staff/StaffChatsPanel';
 import StaffClassNowPanel from '../components/staff/StaffClassNowPanel';
 import StaffInyandikoDashboard from '../components/staff/StaffInyandikoDashboard';
 import SchoolRequestsPanel from '../components/SchoolRequestsPanel';
+import SubscriptionCard from '../components/SubscriptionCard';
+import { subscriptionApi } from '../api/subscription';
 import SchoolHubPanel from '../components/staff/SchoolHubPanel';
 import HtReportsPanel from '../components/HtReportsPanel';
 import HtOverviewPanel from '../components/HtOverviewPanel';
@@ -67,6 +69,7 @@ export default function PremiumStaffDashboard({ roleLabel = 'Teacher', basePath 
   const { online } = usePresence(token);
   const isHeadTeacher = roleLabel === 'Head Teacher';
   const hasSchool = Boolean(user?.school_id);
+  const [subscription, setSubscription] = useState(undefined);
   const [unreadMsgs, setUnreadMsgs] = useState(0);
   useEffect(() => {
     if (!token) return undefined;
@@ -76,6 +79,14 @@ export default function PremiumStaffDashboard({ roleLabel = 'Teacher', basePath 
     return () => clearInterval(t);
   }, [token]);
   usePushNotifications(token);
+
+  useEffect(() => {
+    if (!token || !isHeadTeacher || !hasSchool) return;
+    subscriptionApi.status(token).then(setSubscription).catch(() => setSubscription(null));
+  }, [token, isHeadTeacher, hasSchool]);
+
+  // Premium tabs show the paywall card when the school's plan is inactive
+  const premiumLocked = isHeadTeacher && subscription != null && subscription.active === false;
 
   const loadClasses = async () => {
     try {
@@ -235,6 +246,28 @@ export default function PremiumStaffDashboard({ roleLabel = 'Teacher', basePath 
 
         {activeTab === 'overview' && isHeadTeacher && (
           <div style={{ padding: '8px 0' }}>
+            {subscription != null && !subscription.active && (
+              <SubscriptionCard
+                subscription={subscription}
+                token={token}
+                onActivated={(sub) => setSubscription(sub)}
+              />
+            )}
+            {subscription?.active && subscription.days_left <= 30 && (
+              <div style={{
+                background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 12,
+                padding: '10px 14px', marginBottom: 12, fontSize: 14, color: '#92400e', fontWeight: 600,
+              }}>
+                ⏳ Premium expires in {subscription.days_left} day{subscription.days_left === 1 ? '' : 's'} —{' '}
+                <button
+                  type="button"
+                  style={{ background: 'none', border: 'none', color: '#b45309', fontWeight: 800, cursor: 'pointer', textDecoration: 'underline', fontSize: 14, padding: 0 }}
+                  onClick={() => setSubscription({ ...subscription, active: false })}
+                >
+                  renew now
+                </button>
+              </div>
+            )}
             <HtOverviewPanel
               token={token}
               onError={(msg) => setError(msg)}
@@ -246,7 +279,14 @@ export default function PremiumStaffDashboard({ roleLabel = 'Teacher', basePath 
 
         {activeTab === 'attendance' && isHeadTeacher && (
           <div style={{ padding: '8px 0' }}>
-            {hasSchool ? (
+            {premiumLocked ? (
+              <SubscriptionCard
+                subscription={subscription}
+                token={token}
+                feature="Attendance cockpit"
+                onActivated={(sub) => setSubscription(sub)}
+              />
+            ) : hasSchool ? (
               <HtAttendancePanel token={token} onError={(msg) => setError(msg)} onSuccess={(msg) => showSuccess(msg)} basePath={basePath} />
             ) : (
               <p style={{ color: '#6B7280', marginTop: 16 }}>Link a school to take staff attendance and manage leave.</p>
@@ -262,7 +302,14 @@ export default function PremiumStaffDashboard({ roleLabel = 'Teacher', basePath 
 
         {activeTab === 'reports' && isHeadTeacher && (
           <div style={{ padding: '8px 0' }}>
-            {hasSchool ? (
+            {premiumLocked ? (
+              <SubscriptionCard
+                subscription={subscription}
+                token={token}
+                feature="Reports & report cards"
+                onActivated={(sub) => setSubscription(sub)}
+              />
+            ) : hasSchool ? (
               <HtReportsPanel token={token} onError={(msg) => setError(msg)} />
             ) : (
               <p style={{ color: '#6B7280', marginTop: 16 }}>Link a school to receive report cards from your teachers.</p>
