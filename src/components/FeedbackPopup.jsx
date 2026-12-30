@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../api';
+import { subscriptionApi } from '../api/subscription';
 import './FeedbackPopup.css';
 
 const DISMISS_KEY = 'uclass_feedback_dismissed';
@@ -26,6 +27,12 @@ export default function FeedbackPopup() {
     let cancelled = false;
     const t = setTimeout(async () => {
       try {
+        // HTs get asked only once their school has paid — the paywall owns
+        // the screen until then.
+        if (user.role === 'head_teacher') {
+          const sub = await subscriptionApi.status(token).catch(() => null);
+          if (!sub?.active && !sub?.has_payments) return;
+        }
         const data = await api.get('/feedback/mine', token);
         if (!cancelled && !data.submitted) setVisible(true);
       } catch {
