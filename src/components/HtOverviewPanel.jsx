@@ -1,192 +1,209 @@
 import { useEffect, useState } from 'react';
 import { API_BASE } from '../api';
 
-const statCard = (accent) => ({
-  flex: '1 1 140px', minWidth: 130, borderRadius: 14, padding: '14px 16px',
-  background: `linear-gradient(135deg, ${accent}14, ${accent}08)`,
-  border: `1px solid ${accent}30`,
-});
-const statNum = { fontSize: 26, fontWeight: 800, color: '#0f172a', lineHeight: 1.1 };
-const statLbl = { fontSize: 12, fontWeight: 700, color: '#64748b', marginTop: 2 };
-
 const TYPE_META = { mid_term: 'MT', end_term: 'ET', yearly: 'YR' };
 const TYPE_NAME = { mid_term: '📄 Mid-Term', end_term: '📑 End-Term', yearly: '📅 Yearly' };
 const AV_COLORS = ['#6366f1', '#0ea5e9', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6'];
 
 const initials = (name) => String(name || '?').trim().split(/\s+/).map((w) => w[0]).join('').toUpperCase().slice(0, 2);
+const pctColor = (p) => (p >= 75 ? '#16a34a' : p >= 50 ? '#d97706' : '#dc2626');
 
 function ReportChip({ r }) {
   const ok = r.status === 'approved';
   return (
     <span
       title={`${TYPE_NAME[r.report_type] || r.report_type} ${r.term && r.term !== 'Year' ? `Term ${r.term}` : 'Yearly'} — ${r.student_count || 0} reports — ${ok ? 'approved & locked' : 'pending review'}`}
-      style={{
-        fontSize: 10, fontWeight: 800, padding: '2px 7px', borderRadius: 20, whiteSpace: 'nowrap',
-        background: ok ? '#dcfce7' : '#fef3c7', color: ok ? '#166534' : '#92400e',
-        border: `1px solid ${ok ? '#86efac' : '#fcd34d'}`,
-      }}
+      className={`ht-chip ${ok ? 'ht-chip--ok' : 'ht-chip--wait'}`}
     >
       {ok ? '✅' : '⏳'} {TYPE_META[r.report_type] || 'RP'}·{r.term || '—'}
     </span>
   );
 }
 
-function TeacherRow({ t, i }) {
+function teacherStatus(t) {
+  if (t.pending > 0) return 'pending';
+  if (t.class_count > 0) return 'active';
+  return 'unassigned';
+}
+
+function TeacherRow({ t, i, onReview }) {
   const [open, setOpen] = useState(false);
   const color = AV_COLORS[i % AV_COLORS.length];
+  const status = teacherStatus(t);
   return (
-    <div style={{ borderTop: '1px solid #f1f5f9' }}>
-      <button
-        type="button" onClick={() => setOpen((v) => !v)}
-        style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '11px 4px', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left' }}
-      >
-        <div style={{
-          width: 38, height: 38, borderRadius: '50%', background: color, color: '#fff',
-          display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 14, flexShrink: 0,
-        }}>
-          {initials(t.name)}
-        </div>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 14, fontWeight: 700, color: '#0f172a' }}>{t.name}</div>
-          <div style={{ fontSize: 11.5, color: '#94a3b8', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.email || ''}</div>
-        </div>
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-          <span style={{ fontSize: 11, fontWeight: 700, color: '#475569', background: '#f1f5f9', padding: '3px 9px', borderRadius: 20 }}>
-            {t.class_count} class{t.class_count === 1 ? '' : 'es'}
-          </span>
-          <span style={{ fontSize: 11, fontWeight: 700, color: '#475569', background: '#f1f5f9', padding: '3px 9px', borderRadius: 20 }}>
-            {t.student_count} students
-          </span>
-          {t.pending > 0 && (
-            <span style={{ fontSize: 11, fontWeight: 800, color: '#92400e', background: '#fef3c7', padding: '3px 9px', borderRadius: 20 }}>
-              ⏳ {t.pending} to review
+    <>
+      <tr className="ht-trow" onClick={() => setOpen((v) => !v)}>
+        <td>
+          <div className="ht-tcell-person">
+            <span className="ht-tavatar" style={{ background: color }}>{initials(t.name)}</span>
+            <span className="ht-tperson-text">
+              <span className="ht-tname">{t.name}</span>
+              <span className="ht-temail">{t.email || ''}</span>
             </span>
+          </div>
+        </td>
+        <td className="ht-tnum">{t.class_count}</td>
+        <td className="ht-tnum">{t.student_count}</td>
+        <td>
+          {status === 'pending' && <span className="ht-status ht-status--pending">Pending Review</span>}
+          {status === 'active' && <span className="ht-status ht-status--active">Active</span>}
+          {status === 'unassigned' && <span className="ht-status ht-status--muted">Unassigned</span>}
+        </td>
+        <td>
+          {status === 'pending' ? (
+            <button
+              type="button"
+              className="ht-review-btn"
+              onClick={(e) => { e.stopPropagation(); onReview?.(); }}
+            >
+              Review
+            </button>
+          ) : (
+            <span className="ht-tchev">{open ? '▲' : '▼'}</span>
           )}
-          {t.approved > 0 && (
-            <span style={{ fontSize: 11, fontWeight: 800, color: '#166534', background: '#dcfce7', padding: '3px 9px', borderRadius: 20 }}>
-              🔒 {t.approved}
-            </span>
-          )}
-        </div>
-        <span style={{ color: '#94a3b8', fontSize: 12, marginLeft: 4 }}>{open ? '▲' : '▼'}</span>
-      </button>
+        </td>
+      </tr>
       {open && (
-        <div style={{ padding: '0 4px 12px 50px' }}>
-          {!t.classes.length && <p style={{ margin: '4px 0', fontSize: 12.5, color: '#94a3b8' }}>No classes created yet.</p>}
-          {t.classes.map((c) => (
-            <div key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', padding: '7px 10px', marginBottom: 6, border: '1px solid #f1f5f9', borderRadius: 10, background: '#fafbfc' }}>
-              <strong style={{ fontSize: 13 }}>{c.name}</strong>
-              {c.subject && <span style={{ fontSize: 11.5, color: '#64748b' }}>· {c.subject}</span>}
-              {c.grade && <span style={{ fontSize: 11.5, color: '#64748b' }}>· {c.grade}</span>}
-              <span style={{ fontSize: 11, fontWeight: 700, color: '#475569', background: '#e2e8f0', padding: '2px 8px', borderRadius: 20 }}>
-                {c.students} 👥
-              </span>
-              <span style={{ display: 'flex', gap: 5, flexWrap: 'wrap', marginLeft: 'auto' }}>
-                {!c.reports.length && <span style={{ fontSize: 11, color: '#cbd5e1' }}>no reports yet</span>}
-                {c.reports.slice(0, 8).map((r, ri) => <ReportChip key={ri} r={r} />)}
-                {c.reports.length > 8 && <span style={{ fontSize: 10, color: '#94a3b8' }}>+{c.reports.length - 8}</span>}
-              </span>
-            </div>
-          ))}
-        </div>
+        <tr className="ht-trow-detail">
+          <td colSpan={5}>
+            {!t.classes.length && <p className="ht-tempty">No classes created yet.</p>}
+            {t.classes.map((c) => (
+              <div key={c.id} className="ht-tclass">
+                <strong>{c.name}</strong>
+                {c.subject && <span className="ht-tmeta">· {c.subject}</span>}
+                {c.grade && <span className="ht-tmeta">· {c.grade}</span>}
+                <span className="ht-tstudents">{c.students} 👥</span>
+                <span className="ht-tchips">
+                  {!c.reports.length && <span className="ht-tnone">no reports yet</span>}
+                  {c.reports.slice(0, 8).map((r, ri) => <ReportChip key={ri} r={r} />)}
+                  {c.reports.length > 8 && <span className="ht-tnone">+{c.reports.length - 8}</span>}
+                </span>
+              </div>
+            ))}
+          </td>
+        </tr>
       )}
-    </div>
+    </>
   );
 }
 
-function StandingsSection({ token }) {
-  const [data, setData] = useState(null);
-  useEffect(() => {
-    let alive = true;
-    fetch(`${API_BASE}/catmarks/school-standings`, { headers: { Authorization: `Bearer ${token}` } })
-      .then((r) => r.json())
-      .then((d) => { if (alive) setData(d); })
-      .catch(() => { if (alive) setData({ classes: [], top_students: [] }); });
-    return () => { alive = false; };
-  }, [token]);
-
-  if (!data) return null;
-  const classes = data.classes || [];
-  const tops = data.top_students || [];
-  if (!classes.length && !tops.length) return null;
-
+/* Pure-CSS horizontal bar chart — class averages */
+function StandingsCard({ classes, tops }) {
   const medal = (i) => ['🥇', '🥈', '🥉'][i] || `${i + 1}.`;
-  const pctColor = (p) => (p >= 75 ? '#16a34a' : p >= 50 ? '#d97706' : '#dc2626');
-
+  if (!classes.length && !tops.length) {
+    return <p className="ht-analytics-empty">No marks yet — class standings appear once teachers enter CAT or exam marks.</p>;
+  }
   return (
-    <div style={{ display: 'grid', gap: 14, marginBottom: 16 }}>
-      {/* Class standings */}
-      {classes.length > 0 && (
-        <div style={{ border: '1px solid #e2e8f0', borderRadius: 12, padding: 14, background: '#fff' }}>
-          <h3 style={{ margin: '0 0 4px', fontSize: 15 }}>🏆 Class standings — CAT & exam marks entered by teachers</h3>
-          <p style={{ margin: '0 0 10px', fontSize: 12, color: '#94a3b8' }}>Ranked by class average. Tap-free overview — top 3 students shown per class.</p>
-          {classes.map((c, i) => (
-            <div key={c.id} style={{ padding: '10px 4px', borderTop: i ? '1px solid #f1f5f9' : 'none' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                <span style={{ fontSize: 18, width: 30, textAlign: 'center' }}>{medal(i)}</span>
-                <div style={{ flex: 1, minWidth: 140 }}>
-                  <div style={{ fontSize: 14, fontWeight: 700, color: '#0f172a' }}>{c.name}</div>
-                  <div style={{ fontSize: 11.5, color: '#94a3b8' }}>{c.teacher_name}{c.subject ? ` · ${c.subject}` : ''}{c.grade ? ` · ${c.grade}` : ''}</div>
-                </div>
-                <div style={{ textAlign: 'right' }}>
-                  <div style={{ fontSize: 16, fontWeight: 800, color: pctColor(c.avg_pct) }}>{c.avg_pct}%</div>
-                  <div style={{ fontSize: 10.5, color: '#94a3b8' }}>{c.students_marked} marked</div>
-                </div>
-              </div>
-              {c.top_students?.length > 0 && (
-                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', margin: '8px 0 0 40px' }}>
-                  {c.top_students.map((s, si) => (
-                    <span key={s.id} style={{
-                      fontSize: 11.5, fontWeight: 700, padding: '3px 10px', borderRadius: 20,
-                      background: si === 0 ? '#fef3c7' : '#f1f5f9',
-                      color: si === 0 ? '#92400e' : '#475569',
-                      border: `1px solid ${si === 0 ? '#fcd34d' : '#e2e8f0'}`,
-                    }}>
-                      {['👑', '🥈', '🥉'][si]} {s.name} — {s.pct}%
-                    </span>
-                  ))}
-                </div>
-              )}
+    <>
+      <div className="ht-bars">
+        {classes.map((c, i) => (
+          <div key={c.id} className="ht-bar-row">
+            <div className="ht-bar-label" title={`${c.name} — ${c.teacher_name || ''}`}>
+              <span className="ht-bar-rank">{medal(i)}</span>
+              <span className="ht-bar-name">{c.name}</span>
             </div>
-          ))}
-        </div>
-      )}
-
-      {/* School top students */}
+            <div className="ht-bar-track">
+              <div
+                className="ht-bar-fill"
+                style={{ width: `${Math.max(4, Math.min(100, c.avg_pct || 0))}%`, background: pctColor(c.avg_pct) }}
+              />
+            </div>
+            <span className="ht-bar-val" style={{ color: pctColor(c.avg_pct) }}>{c.avg_pct}%</span>
+          </div>
+        ))}
+      </div>
       {tops.length > 0 && (
-        <div style={{ border: '1px solid #e2e8f0', borderRadius: 12, padding: 14, background: '#fff' }}>
-          <h3 style={{ margin: '0 0 4px', fontSize: 15 }}>🌟 Best students — CAT & exam marks</h3>
-          <p style={{ margin: '0 0 10px', fontSize: 12, color: '#94a3b8' }}>Top 10 current students, from CAT and exam marks added by teachers (average across their classes).</p>
-          {tops.map((s, i) => (
-            <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 4px', borderTop: i ? '1px solid #f1f5f9' : 'none', fontSize: 13 }}>
-              <span style={{ fontSize: 16, width: 30, textAlign: 'center' }}>{['🥇', '🥈', '🥉'][i] || `${i + 1}.`}</span>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontWeight: 700, color: '#0f172a', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.name}</div>
-                <div style={{ fontSize: 11.5, color: '#94a3b8', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.classes}</div>
-              </div>
-              <span style={{ fontSize: 14, fontWeight: 800, color: pctColor(s.avg_pct) }}>{s.avg_pct}%</span>
+        <div className="ht-top3">
+          <div className="ht-top3-title">Top students</div>
+          {tops.slice(0, 3).map((s, i) => (
+            <div key={s.id} className="ht-top3-row">
+              <span className="ht-top3-medal">{medal(i)}</span>
+              <span className="ht-top3-name">{s.name}</span>
+              <span className="ht-top3-classes">{s.classes}</span>
+              <span className="ht-top3-pct" style={{ color: pctColor(s.avg_pct) }}>{s.avg_pct}%</span>
             </div>
           ))}
         </div>
       )}
+    </>
+  );
+}
+
+/* SVG donut — report card submission progress */
+function DonutCard({ approved, pending, notSubmitted }) {
+  const total = approved + pending + notSubmitted;
+  const R = 54;
+  const C = 2 * Math.PI * R;
+  const segs = [
+    { n: approved, color: '#16a34a', label: 'Approved' },
+    { n: pending, color: '#f59e0b', label: 'Pending Review' },
+    { n: notSubmitted, color: '#cbd5e1', label: 'Not Submitted' },
+  ];
+  let offset = C * 0.25; // start at 12 o'clock
+  return (
+    <div className="ht-donut-wrap">
+      <div className="ht-donut">
+        <svg viewBox="0 0 140 140" width="150" height="150">
+          <circle cx="70" cy="70" r={R} fill="none" stroke="#f1f5f9" strokeWidth="16" />
+          {total > 0 && segs.map((s) => {
+            const len = (s.n / total) * C;
+            const el = (
+              <circle
+                key={s.label}
+                cx="70" cy="70" r={R} fill="none"
+                stroke={s.color} strokeWidth="16"
+                strokeDasharray={`${Math.max(0, len - 2)} ${C - len + 2}`}
+                strokeDashoffset={offset}
+                strokeLinecap="butt"
+              />
+            );
+            offset -= len;
+            return el;
+          })}
+        </svg>
+        <div className="ht-donut-center">
+          <div className="ht-donut-num">{approved + pending}</div>
+          <div className="ht-donut-sub">of {total} sent</div>
+        </div>
+      </div>
+      <div className="ht-donut-legend">
+        {segs.map((s) => (
+          <div key={s.label} className="ht-legend-row">
+            <span className="ht-legend-dot" style={{ background: s.color }} />
+            <span className="ht-legend-label">{s.label}</span>
+            <span className="ht-legend-n">{s.n}</span>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
 
-export default function HtOverviewPanel({ token, onError, onGoReports, onGoSchool }) {
+export default function HtOverviewPanel({ token, onError, onGoReports, onGoSchool, onOverview }) {
   const [data, setData] = useState(null);
   const [teachers, setTeachers] = useState(null);
+  const [standings, setStandings] = useState(null);
+  const [att, setAtt] = useState(null);
+  const [tFilter, setTFilter] = useState('all');
 
   useEffect(() => {
     let alive = true;
     fetch(`${API_BASE}/catmarks/school-overview`, { headers: { Authorization: `Bearer ${token}` } })
       .then((r) => r.json())
-      .then((d) => { if (alive) setData(d); })
+      .then((d) => { if (alive) { setData(d); onOverview?.(d); } })
       .catch((e) => onError?.(e.message || 'Could not load the school overview.'));
     fetch(`${API_BASE}/catmarks/school-teachers`, { headers: { Authorization: `Bearer ${token}` } })
       .then((r) => r.json())
       .then((d) => { if (alive) setTeachers(d.teachers || []); })
       .catch(() => { if (alive) setTeachers([]); });
+    fetch(`${API_BASE}/catmarks/school-standings`, { headers: { Authorization: `Bearer ${token}` } })
+      .then((r) => r.json())
+      .then((d) => { if (alive) setStandings(d); })
+      .catch(() => { if (alive) setStandings({ classes: [], top_students: [] }); });
+    fetch(`${API_BASE}/attendance/school/overview`, { headers: { Authorization: `Bearer ${token}` } })
+      .then((r) => r.ok ? r.json() : { classes: [] })
+      .then((d) => { if (alive) setAtt(d); })
+      .catch(() => { if (alive) setAtt({ classes: [] }); });
     return () => { alive = false; };
   }, [token]); // eslint-disable-line
 
@@ -201,98 +218,122 @@ export default function HtOverviewPanel({ token, onError, onGoReports, onGoSchoo
     );
   }
 
-  const stats = [
-    { n: data.teachers, l: 'Teachers', a: '#2563eb' },
-    { n: data.classes, l: 'Classes', a: '#7c3aed' },
-    { n: data.students, l: 'Students', a: '#0ea5e9' },
-    { n: data.pending, l: 'Reports to review', a: '#d97706' },
-    { n: data.approved, l: 'Approved', a: '#16a34a' },
-    { n: data.join_requests || 0, l: 'Join requests', a: '#dc2626' },
+  // school-wide attendance % today
+  let attPct = null;
+  if (att?.classes?.length) {
+    const marked = att.classes.reduce((a, c) => a + Number(c.present || 0) + Number(c.absent || 0) + Number(c.late || 0), 0);
+    const present = att.classes.reduce((a, c) => a + Number(c.present || 0), 0);
+    attPct = marked > 0 ? Math.round((present / marked) * 100) : null;
+  }
+
+  const kpis = [
+    { n: data.students, l: 'Students', icon: '👥', c: '#0ea5e9' },
+    { n: data.teachers, l: 'Teachers', icon: '👩‍🏫', c: '#6366f1' },
+    { n: data.classes, l: 'Classes', icon: '🏫', c: '#7c3aed' },
+    { n: attPct == null ? '—' : `${attPct}%`, l: 'Attendance', icon: '✅', c: '#16a34a' },
+    { n: data.pending, l: 'Reports to Review', icon: '📄', c: '#d97706', alert: data.pending > 0 },
+  ];
+
+  const notSubmitted = Math.max(0, (data.classes || 0) - (data.pending || 0) - (data.approved || 0));
+
+  const tlist = teachers || [];
+  const counts = {
+    all: tlist.length,
+    pending: tlist.filter((t) => teacherStatus(t) === 'pending').length,
+    active: tlist.filter((t) => teacherStatus(t) === 'active').length,
+    unassigned: tlist.filter((t) => teacherStatus(t) === 'unassigned').length,
+  };
+  const filtered = tFilter === 'all' ? tlist : tlist.filter((t) => teacherStatus(t) === tFilter);
+  const tabs = [
+    { id: 'all', label: 'All', n: counts.all },
+    { id: 'pending', label: 'Pending Review', n: counts.pending },
+    { id: 'active', label: 'Active', n: counts.active },
+    { id: 'unassigned', label: 'Unassigned', n: counts.unassigned },
   ];
 
   return (
-    <div>
-      {/* School header */}
-      <div style={{
-        borderRadius: 16, padding: '18px 20px', marginBottom: 16, color: '#fff',
-        background: 'linear-gradient(120deg, #0f3d2e 0%, #075e54 55%, #0b7a5e 100%)',
-        boxShadow: '0 10px 30px rgba(7,94,84,0.25)',
-      }}>
-        <div style={{ fontSize: 12, fontWeight: 700, opacity: 0.8, letterSpacing: 1, textTransform: 'uppercase' }}>Head Teacher — School Office</div>
-        <h2 style={{ margin: '4px 0 2px', fontSize: 22 }}>🏫 {data.school.name}</h2>
-        <div style={{ fontSize: 12.5, opacity: 0.85 }}>
-          {[data.school.district, data.school.sector].filter(Boolean).join(' · ') || 'School dashboard'}
-        </div>
-      </div>
-
-      {/* Stat tiles */}
-      <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 16 }}>
-        {stats.map((s) => (
-          <div key={s.l} style={statCard(s.a)}>
-            <div style={{ ...statNum, color: s.a }}>{s.n}</div>
-            <div style={statLbl}>{s.l}</div>
+    <div className="ht-ov">
+      {/* KPI cards */}
+      <div className="ht-kpis">
+        {kpis.map((k) => (
+          <div key={k.l} className={`ht-kpi${k.alert ? ' ht-kpi--alert' : ''}`}>
+            <span className="ht-kpi-icon" style={{ background: `${k.c}14`, color: k.c }}>{k.icon}</span>
+            <span className="ht-kpi-n">{k.n}</span>
+            <span className="ht-kpi-l">{k.l}</span>
           </div>
         ))}
       </div>
 
-      {/* Pending approvals callout */}
-      {data.pending > 0 && (
-        <button
-          type="button" onClick={onGoReports}
-          style={{
-            width: '100%', textAlign: 'left', cursor: 'pointer', border: '1.5px solid #f59e0b', borderRadius: 12,
-            padding: '12px 16px', marginBottom: 16, background: '#fffbeb', fontSize: 14, fontWeight: 700, color: '#92400e',
-          }}
-        >
-          ⏳ {data.pending} report set{data.pending > 1 ? 's' : ''} waiting for your review — open Reports →
-        </button>
-      )}
-
-      {(data.join_requests || 0) > 0 && (
-        <button
-          type="button" onClick={onGoSchool}
-          style={{
-            width: '100%', textAlign: 'left', cursor: 'pointer', border: '1.5px solid #60a5fa', borderRadius: 12,
-            padding: '12px 16px', marginBottom: 16, background: '#eff6ff', fontSize: 14, fontWeight: 700, color: '#1d4ed8',
-          }}
-        >
-          👤 {data.join_requests} teacher{data.join_requests > 1 ? 's' : ''} waiting to join the school — open School →
-        </button>
-      )}
-
-      {/* Teachers & classes — the MIS directory */}
-      <div style={{ border: '1px solid #e2e8f0', borderRadius: 12, padding: '6px 14px 10px', background: '#fff', marginBottom: 16 }}>
-        <h3 style={{ margin: '10px 0 4px', fontSize: 15 }}>👩‍🏫 Teachers & their classes</h3>
-        <p style={{ margin: '0 0 6px', fontSize: 12, color: '#94a3b8' }}>
-          Tap a teacher to see their classes and which report cards were submitted. ⏳ = waiting for you · ✅ = approved &amp; locked.
-        </p>
-        {teachers === null && <p style={{ fontSize: 13, color: '#64748b' }}>Loading staff…</p>}
-        {teachers !== null && !teachers.length && (
-          <p style={{ margin: '8px 0', fontSize: 13, color: '#94a3b8' }}>No teachers in the school yet — approve join requests or add teachers from the School tab.</p>
-        )}
-        {(teachers || []).map((t, i) => <TeacherRow key={t.id} t={t} i={i} />)}
+      {/* Analytics grid */}
+      <div className="ht-analytics">
+        <div className="ht-card">
+          <h3 className="ht-card-title">Class Standings — CAT &amp; Exam Marks</h3>
+          <p className="ht-card-sub">Ranked by class average</p>
+          {standings === null
+            ? <p className="ht-analytics-empty">Loading standings…</p>
+            : <StandingsCard classes={standings.classes || []} tops={standings.top_students || []} />}
+        </div>
+        <div className="ht-card">
+          <h3 className="ht-card-title">Report Card Submission Progress</h3>
+          <p className="ht-card-sub">Class report sets by status</p>
+          <DonutCard approved={data.approved || 0} pending={data.pending || 0} notSubmitted={notSubmitted} />
+        </div>
       </div>
 
-      {/* Marks standings */}
-      <StandingsSection token={token} />
+      {/* Teachers table */}
+      <div className="ht-card ht-table-card">
+        <h3 className="ht-card-title">Teachers &amp; Their Classes</h3>
+        <div className="ht-ftabs">
+          {tabs.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              className={`ht-ftab${tFilter === t.id ? ' ht-ftab--on' : ''}`}
+              onClick={() => setTFilter(t.id)}
+            >
+              {t.label} <span className="ht-ftab-n">{t.n}</span>
+            </button>
+          ))}
+        </div>
+        {teachers === null && <p className="ht-analytics-empty">Loading staff…</p>}
+        {teachers !== null && !tlist.length && (
+          <p className="ht-analytics-empty">No teachers in the school yet — approve join requests or add teachers from the School tab.</p>
+        )}
+        {filtered.length > 0 && (
+          <div className="ht-table-scroll">
+            <table className="ht-table">
+              <thead>
+                <tr>
+                  <th>Teacher</th>
+                  <th>Classes</th>
+                  <th>Students</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map((t, i) => (
+                  <TeacherRow key={t.id} t={t} i={i} onReview={onGoReports} />
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
 
       {/* Recent submissions */}
-      <div style={{ border: '1px solid #e2e8f0', borderRadius: 12, padding: 14, background: '#fff' }}>
-        <h3 style={{ margin: '0 0 10px', fontSize: 15 }}>🕘 Latest report submissions</h3>
+      <div className="ht-card">
+        <h3 className="ht-card-title">🕘 Latest report submissions</h3>
         {!(data.recent || []).length && (
-          <p style={{ margin: 0, fontSize: 13, color: '#94a3b8' }}>Nothing yet — when teachers send report cards, they appear here.</p>
+          <p className="ht-analytics-empty">Nothing yet — when teachers send report cards, they appear here.</p>
         )}
         {(data.recent || []).map((s) => (
-          <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '7px 0', borderTop: '1px solid #f1f5f9', fontSize: 13 }}>
+          <div key={s.id} className="ht-recent-row">
             <span>{TYPE_NAME[s.report_type] || 'Report'}</span>
             <strong>{s.class_name || 'Class'}</strong>
-            <span style={{ color: '#64748b' }}>{s.teacher_name}</span>
-            {s.term && s.term !== 'Year' && <span style={{ color: '#64748b' }}>· Term {s.term}</span>}
-            <span style={{
-              marginLeft: 'auto', fontSize: 10.5, fontWeight: 800, padding: '2px 8px', borderRadius: 20, textTransform: 'uppercase',
-              background: s.status === 'approved' ? '#dcfce7' : '#fef3c7',
-              color: s.status === 'approved' ? '#166534' : '#92400e',
-            }}>
+            <span className="ht-tmeta">{s.teacher_name}</span>
+            {s.term && s.term !== 'Year' && <span className="ht-tmeta">· Term {s.term}</span>}
+            <span className={`ht-status ${s.status === 'approved' ? 'ht-status--active' : 'ht-status--pending'}`} style={{ marginLeft: 'auto' }}>
               {s.status === 'approved' ? '🔒 Approved' : '⏳ Pending'}
             </span>
           </div>

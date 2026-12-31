@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   momentImageUrl,
   isMomentVideo,
@@ -37,6 +38,7 @@ export default function ClassMomentCard({
   onReactionsChange,
   showReactions = true,
 }) {
+  const navigate = useNavigate();
   const images = Array.isArray(moment.images) ? moment.images : [];
   const [lightbox, setLightbox] = useState(null);
   const [commentsOpen, setCommentsOpen] = useState(false);
@@ -45,7 +47,6 @@ export default function ClassMomentCard({
   const pending = Boolean(moment._pending);
 
   const people = Array.isArray(moment.reactions?.people) ? moment.reactions.people : [];
-  const seenCount = Number(moment.seen_count || 0);
 
   const handleReactions = (reactions) => {
     onReactionsChange?.(moment.id, reactions);
@@ -66,7 +67,18 @@ export default function ClassMomentCard({
       <header className="cm-soc-post__head">
         <MomentAvatar name={moment.teacher_name} avatarPath={moment.teacher_avatar_path} size={44} />
         <div className="cm-soc-post__meta">
-          <strong className="cm-soc-post__name">{moment.teacher_name}</strong>
+          {moment.teacher_id ? (
+            <button
+              type="button"
+              className="cm-soc-post__name cm-soc-post__name--link"
+              onClick={() => navigate(`/teacher-profile/${moment.teacher_id}`)}
+              title={`Open ${moment.teacher_name}'s profile`}
+            >
+              {moment.teacher_name}
+            </button>
+          ) : (
+            <strong className="cm-soc-post__name">{moment.teacher_name}</strong>
+          )}
           <div className="cm-soc-post__sub">
             {roleLabel(moment.teacher_role)} · <time className="cm-soc-time">{relTime(moment.published_at)}</time>
             {!moment.school_wide && moment.class_name ? ` · ${moment.class_name}` : ''}
@@ -123,12 +135,6 @@ export default function ClassMomentCard({
         </div>
       )}
 
-      {seenCount > 0 && (
-        <div className="cm-soc-tallyrow">
-          <span className="cm-seenby">👁 Seen by {seenCount}</span>
-        </div>
-      )}
-
       {canReact && (
         <footer className="cm-soc-post__footer">
           <ClassMomentReactions
@@ -136,6 +142,7 @@ export default function ClassMomentCard({
             token={token}
             onReactionsChange={handleReactions}
             hideTally
+            hideCounts
             commentsOpen={commentsOpen}
             onCommentsToggle={setCommentsOpen}
             onCommentCount={setLiveComments}

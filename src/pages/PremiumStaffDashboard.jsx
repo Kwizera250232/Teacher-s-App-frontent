@@ -88,6 +88,13 @@ export default function PremiumStaffDashboard({ roleLabel = 'Teacher', basePath 
     subscriptionApi.status(token).then(setSubscription).catch(() => setSubscription(null));
   }, [token, isHeadTeacher, hasSchool]);
 
+  // HT header snapshot — join-request count + pending reviews power the header pill & alert bar
+  const [htSnap, setHtSnap] = useState(null);
+  useEffect(() => {
+    if (!token || !isHeadTeacher || !hasSchool) return;
+    api.get('/catmarks/school-overview', token).then(setHtSnap).catch(() => {});
+  }, [token, isHeadTeacher, hasSchool]);
+
   // Premium tabs show the paywall card when the school's plan is inactive
   const premiumLocked = isHeadTeacher && subscription != null && subscription.active === false;
   const [paywallOpen, setPaywallOpen] = useState(false);
@@ -173,6 +180,7 @@ export default function PremiumStaffDashboard({ roleLabel = 'Teacher', basePath 
         basePath={basePath}
         unreadMsgs={unreadMsgs}
         lockedTabs={premiumLocked ? [...premiumTabIds, 'report-cards'] : []}
+        premiumActive={Boolean(subscription?.active)}
       />
 
       <main className={`premium-main${activeTab === 'class-now' ? ' premium-main--showcase' : ''}`}>
@@ -182,15 +190,51 @@ export default function PremiumStaffDashboard({ roleLabel = 'Teacher', basePath 
               Welcome back,<br />
               <span className="greeting">{user?.name} 👋</span>
             </h1>
+            {isHeadTeacher && (
+              <div className="ht-role-badge">
+                🏫 Head Teacher{user?.school_name ? ` • ${user.school_name}` : ''}
+                {htSnap?.school && (htSnap.school.district || htSnap.school.sector)
+                  ? ` (${[htSnap.school.district, htSnap.school.sector].filter(Boolean).join(' • ')})`
+                  : ''}
+              </div>
+            )}
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-            {user?.school_name && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            {isHeadTeacher && hasSchool && (
+              <>
+                <button
+                  type="button"
+                  className="ht-header-btn ht-header-btn--primary"
+                  onClick={() => setShowAddTeacher(true)}
+                >
+                  + Invite Teacher
+                </button>
+                <button
+                  type="button"
+                  className="ht-header-btn"
+                  onClick={() => setActiveTab('school')}
+                  title="Teacher join requests waiting for your approval"
+                >
+                  👤 {htSnap?.join_requests || 0} Join Requests
+                </button>
+              </>
+            )}
+            {!isHeadTeacher && user?.school_name && (
               <div className="school-selector">🏫 {user.school_name}</div>
             )}
             <AppNotificationsBell basePath={basePath} />
           </div>
         </nav>
+
+        {isHeadTeacher && (htSnap?.pending || 0) > 0 && (
+          <div className="ht-alert-bar">
+            <span>⏳ {htSnap.pending} report set{htSnap.pending > 1 ? 's' : ''} waiting for your review</span>
+            <button type="button" className="ht-alert-btn" onClick={() => setActiveTab('reports')}>
+              Review Now
+            </button>
+          </div>
+        )}
 
         {error && (
           <div style={{ background: '#fee2e2', color: '#991b1b', padding: '10px 16px', borderRadius: 10, marginBottom: 16 }}>
@@ -286,6 +330,7 @@ export default function PremiumStaffDashboard({ roleLabel = 'Teacher', basePath 
               onError={(msg) => setError(msg)}
               onGoReports={() => setActiveTab('reports')}
               onGoSchool={() => setActiveTab('school')}
+              onOverview={(d) => setHtSnap(d)}
             />
           </div>
         )}

@@ -17,6 +17,7 @@ export default function ClassMomentReactions({
   onReactionsChange,
   disabled = false,
   hideTally = false,
+  hideCounts = false,
   commentsOpen: controlledOpen,
   onCommentsToggle,
   onCommentCount,
@@ -115,7 +116,7 @@ export default function ClassMomentReactions({
           <span className="cm-soc-action__icon" aria-hidden>
             {mine || '👋'}
           </span>
-          {total > 0 ? total : ''}
+          {!hideCounts && total > 0 ? total : ''}
         </button>
         <button
           type="button"
@@ -135,7 +136,7 @@ export default function ClassMomentReactions({
           onClick={() => setCommentsOpen((o) => !o)}
         >
           <span className="cm-soc-action__icon" aria-hidden>💬</span>
-          {commentCount > 0 ? commentCount : ''}
+          {!hideCounts && commentCount > 0 ? commentCount : ''}
         </button>
         <ClassMomentShareButton moment={moment} token={token} pill />
       </div>
