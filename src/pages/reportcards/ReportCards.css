@@ -136,6 +136,21 @@
 .rc-navbtn--wide { width: auto; height: auto; padding: 7px 13px; font-size: 12px; font-weight: 700; }
 .rc-subframe { width: 100%; height: 480px; border: 1px solid #e2e8f0; border-radius: 10px; margin-top: 10px; background: #fff; }
 
+/* one-by-one report file viewer (submitted folder, inside the card) */
+.rc-fileview { margin-top: 10px; border: 1px solid #e2e8f0; border-radius: 10px; background: #fff; padding: 12px; }
+.rc-fv-nav { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rc-fv-count { font-size: 12.5px; font-weight: 700; color: #334155; }
+.rc-fv-jump { width: 64px; padding: 6px 8px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 12.5px; text-align: center; }
+.rc-fv-file { display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 18px 10px 14px; text-align: center; }
+.rc-fv-doc { position: relative; width: 64px; height: 76px; background: linear-gradient(160deg, #ffffff 0%, #e9eef5 100%); border: 1px solid #c3ccd9; border-radius: 4px 11px 4px 4px; box-shadow: 1px 2px 3px rgba(0,0,0,.15); }
+.rc-fv-doc:after { content: ''; position: absolute; top: -1px; right: -1px; border-style: solid; border-width: 0 13px 13px 0; border-color: transparent #c3ccd9 transparent transparent; border-radius: 0 0 0 3px; }
+.rc-fv-doc:before { content: ''; position: absolute; top: 11px; left: 9px; right: 11px; height: 25px; background: repeating-linear-gradient(180deg, #d6dde8 0 2px, transparent 2px 5px); }
+.rc-fv-w { position: absolute; left: 9px; bottom: 7px; background: #2b579a; color: #fff; font-weight: 700; font-size: 11px; min-width: 22px; height: 20px; padding: 0 4px; border-radius: 3px; display: flex; align-items: center; justify-content: center; font-family: Georgia, serif; }
+.rc-fv-name { font-size: 12.5px; font-weight: 600; color: #1f2937; line-height: 1.3; word-break: break-word; max-width: 100%; }
+.rc-fv-size { font-size: 11px; color: #8a94a6; }
+.rc-fv-open { text-decoration: none; margin-top: 4px; }
+.rc-fv-hint { font-size: 11px; color: #8a94a6; text-align: center; margin-top: 4px; }
+
 @media (max-width: 1000px) {
   .rc-master-detail { grid-template-columns: 1fr; }
   .rc-queue { max-height: none; }

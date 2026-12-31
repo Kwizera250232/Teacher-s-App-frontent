@@ -118,6 +118,59 @@ function ReportPreview({ snap, reportStatus, classAvg, validation }) {
   );
 }
 
+/* One-by-one browser for a submitted reports folder — the folder's own HTML
+   page refuses to embed (frame-ancestors 'self'), so we walk its file list
+   here inside the card. Files are Word/PDF reports: each opens in a new tab. */
+function FolderFiles({ folderUrl }) {
+  const [files, setFiles] = useState(null);
+  const [idx, setIdx] = useState(0);
+  const [jump, setJump] = useState('');
+  const [err, setErr] = useState('');
+
+  useEffect(() => {
+    let alive = true;
+    setFiles(null); setIdx(0); setErr('');
+    fetch(`${folderUrl}/files`)
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error('load'))))
+      .then((d) => { if (alive) setFiles(d.files || []); })
+      .catch(() => { if (alive) setErr('Could not load the report files.'); });
+    return () => { alive = false; };
+  }, [folderUrl]);
+
+  if (err) return <div className="rc-errbox" style={{ marginTop: 10 }}>{err}</div>;
+  if (files === null) return <p className="rc-muted" style={{ marginTop: 10 }}>Loading report files…</p>;
+  if (!files.length) return <p className="rc-muted" style={{ marginTop: 10 }}>This folder has no report files.</p>;
+
+  const cur = Math.min(idx, files.length - 1);
+  const f = files[cur];
+  const go = (n) => { setIdx(Math.max(0, Math.min(files.length - 1, n))); setJump(''); };
+
+  return (
+    <div className="rc-fileview">
+      <div className="rc-fv-nav">
+        <button type="button" className="rc-navbtn" disabled={cur <= 0} onClick={() => go(cur - 1)}>‹</button>
+        <button type="button" className="rc-navbtn" disabled={cur >= files.length - 1} onClick={() => go(cur + 1)}>›</button>
+        <span className="rc-fv-count">File {cur + 1} of {files.length}</span>
+        <input
+          className="rc-fv-jump"
+          type="number" min={1} max={files.length}
+          placeholder={`1–${files.length}`}
+          value={jump}
+          onChange={(e) => setJump(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter' && jump) go(Number(jump) - 1); }}
+        />
+      </div>
+      <div className="rc-fv-file">
+        <div className="rc-fv-doc"><span className="rc-fv-w">{/\.pdf$/i.test(f.name) ? 'PDF' : 'W'}</span></div>
+        <div className="rc-fv-name" title={f.name}>{f.name}</div>
+        <div className="rc-fv-size">{f.size_kb} KB · report file</div>
+        <a className="rc-pubbtn rc-fv-open" href={f.url} target="_blank" rel="noreferrer">⬇ Open this report</a>
+      </div>
+      <div className="rc-fv-hint">‹ › steps through the reports one by one · type a file number and press Enter to jump straight to it.</div>
+    </div>
+  );
+}
+
 export default function ReviewPanel({ token, onGenerate, isAdmin = false }) {
   const [periods, setPeriods] = useState(null);
   const [periodId, setPeriodId] = useState('');
@@ -367,7 +420,7 @@ export default function ReviewPanel({ token, onGenerate, isAdmin = false }) {
                     ))}
                   </div>
                   {folderOpen === s.id && (
-                    <iframe src={s.folder_url} title={`Reports — ${sel.name}`} className="rc-subframe" />
+                    <FolderFiles folderUrl={s.folder_url} />
                   )}
                 </div>
               ))}
