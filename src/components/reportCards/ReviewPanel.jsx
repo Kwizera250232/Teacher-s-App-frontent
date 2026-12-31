@@ -17,10 +17,13 @@ const ordinal = (n) => {
   return n + (s[(v - 20) % 10] || s[v] || s[0]);
 };
 const fmt = (v) => (v === null || v === undefined ? '—' : v);
+const TYPE_LABELS = { mid_term: 'Mid-Term', end_term: 'End-of-Term', yearly: 'Yearly' };
 
-function setStatusOf(reps) {
-  if (!reps.length) return 'draft';
-  return reps.every((r) => DONE.has(r.status)) ? 'approved' : 'pending';
+function setStatusOf(reps, subs = []) {
+  if (!reps.length && !subs.length) return 'draft';
+  const repsDone = reps.every((r) => DONE.has(r.status));
+  const subsDone = subs.every((s) => s.status === 'approved');
+  return repsDone && subsDone ? 'approved' : 'pending';
 }
 
 /* The digital report card preview (NESA-style) rendered from data_snapshot */
@@ -115,11 +118,12 @@ function ReportPreview({ snap, reportStatus, classAvg, validation }) {
   );
 }
 
-export default function ReviewPanel({ token, onGenerate }) {
+export default function ReviewPanel({ token, onGenerate, isAdmin = false }) {
   const [periods, setPeriods] = useState(null);
   const [periodId, setPeriodId] = useState('');
   const [classes, setClasses] = useState(null);
   const [reports, setReports] = useState(null);
+  const [subs, setSubs] = useState([]);
   const [classFilter, setClassFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
   const [selClassId, setSelClassId] = useState(null);
@@ -127,6 +131,7 @@ export default function ReviewPanel({ token, onGenerate }) {
   const [preview, setPreview] = useState(null);
   const [noteOpen, setNoteOpen] = useState(false);
   const [note, setNote] = useState('');
+  const [folderOpen, setFolderOpen] = useState(null);
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState('');
   const [error, setError] = useState('');
@@ -145,6 +150,13 @@ export default function ReviewPanel({ token, onGenerate }) {
     reportCardsApi.classes(token).then((d) => setClasses(d.classes || [])).catch(() => setClasses([]));
   }, [token]);
 
+  // submitted report folders (HT inbox) — the sets teachers actually sent for review
+  const loadSubs = () => {
+    if (!isAdmin) return;
+    api.get('/catmarks/reports-inbox', token).then((d) => setSubs(d.submissions || [])).catch(() => setSubs([]));
+  };
+  useEffect(() => { loadSubs(); }, [token, isAdmin]); // eslint-disable-line
+
   const loadReports = () => {
     if (!periodId) { setReports([]); return; }
     reportCardsApi.reports({ period_id: periodId }, token).then((d) => setReports(d.reports || [])).catch(() => setReports([]));
@@ -154,17 +166,18 @@ export default function ReviewPanel({ token, onGenerate }) {
     loadReports();
   }, [periodId]); // eslint-disable-line
 
-  // per-class queue
+  // per-class queue — generated reports for the selected period + submitted folders (any period)
   const queue = useMemo(() => (classes || []).map((c) => {
     const reps = (reports || []).filter((r) => r.class_id === c.id)
       .sort((a, b) => String(a.student_name).localeCompare(String(b.student_name)));
+    const csubs = subs.filter((s) => s.class_id === c.id);
     const avgs = reps.map((r) => Number(r.overall_average)).filter((v) => v !== null && !Number.isNaN(v));
     return {
-      ...c, reps,
-      status: setStatusOf(reps),
+      ...c, reps, subs: csubs,
+      status: setStatusOf(reps, csubs),
       avg: avgs.length ? Math.round((avgs.reduce((a, b) => a + b, 0) / avgs.length) * 10) / 10 : null,
     };
-  }).sort((a, b) => (RANK[a.status] - RANK[b.status]) || String(a.name).localeCompare(String(b.name))), [classes, reports]);
+  }).sort((a, b) => (RANK[a.status] - RANK[b.status]) || String(a.name).localeCompare(String(b.name))), [classes, reports, subs]);
 
   const counts = useMemo(() => queue.reduce((acc, q) => { acc[q.status] += 1; return acc; }, { pending: 0, approved: 0, draft: 0 }), [queue]);
 
@@ -185,7 +198,19 @@ export default function ReviewPanel({ token, onGenerate }) {
     return () => { alive = false; };
   }, [selReport?.id, token]); // eslint-disable-line
 
-  const pickClass = (id) => { setSelClassId(id); setStudentIdx(0); setNoteOpen(false); setNote(''); };
+  const pickClass = (id) => { setSelClassId(id); setStudentIdx(0); setNoteOpen(false); setNote(''); setFolderOpen(null); };
+
+  const actOnSub = async (id, action) => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await api.post(`/catmarks/reports-inbox/${id}/${action}`, {}, token);
+      flash(action === 'approve' ? '✅ Report set approved & locked.' : '↩ Sent back to pending.');
+      loadSubs();
+    } catch (e) {
+      setError(e.message);
+    } finally { setBusy(false); }
+  };
 
   const approveSet = async () => {
     if (!sel || busy) return;
@@ -287,7 +312,7 @@ export default function ReviewPanel({ token, onGenerate }) {
               <div className="rc-qmeta">
                 {q.status === 'draft'
                   ? `No reports generated yet${q.teacher_name ? ` · ${q.teacher_name}` : ''}`
-                  : `Submitted by ${q.teacher_name || 'teacher'} · ${q.reps.length} report${q.reps.length === 1 ? '' : 's'}`}
+                  : `Submitted by ${q.teacher_name || 'teacher'}${q.reps.length ? ` · ${q.reps.length} report${q.reps.length === 1 ? '' : 's'}` : ''}${q.subs.length ? ` · ${q.subs.length} folder set${q.subs.length === 1 ? '' : 's'}` : ''}`}
               </div>
               <div className="rc-qmeta">
                 {q.student_count} students{q.avg != null ? ` · Class Average ${q.avg}%` : ''}
@@ -311,6 +336,50 @@ export default function ReviewPanel({ token, onGenerate }) {
               <button type="button" className="rc-gen-btn" onClick={onGenerate}>+ Generate for {sel.name}</button>
             </div>
           )}
+
+          {/* submitted report folders — the sets teachers actually sent */}
+          {sel && sel.subs.length > 0 && (
+            <div className="rc-subfolders">
+              <div className="rc-qtitle" style={{ marginBottom: 8 }}>📁 Submitted report folders</div>
+              {sel.subs.map((s) => (
+                <div key={s.id} className={`rc-subcard${s.status === 'approved' ? ' rc-subcard--ok' : ''}`}>
+                  <div className="rc-subrow">
+                    <div className="rc-subinfo">
+                      <strong>{TYPE_LABELS[s.report_type] || 'Reports'}{s.term && s.term !== 'Year' ? ` · Term ${s.term}` : s.term === 'Year' ? ' · Yearly' : ''}</strong>
+                      <span className="rc-qmeta">
+                        {s.teacher_name || 'Teacher'} · {s.student_count || 0} students · {s.file_count || 0} files
+                        {' · '}{new Date(s.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                      </span>
+                    </div>
+                    <span className={`rc-qbadge ${s.status === 'approved' ? 'rc-qbadge--approved' : 'rc-qbadge--pending'}`}>
+                      {s.status === 'approved' ? '🔒 Approved' : '⏳ Pending review'}
+                    </span>
+                  </div>
+                  <div className="rc-subactions">
+                    <button type="button" className="rc-navbtn rc-navbtn--wide" onClick={() => setFolderOpen(folderOpen === s.id ? null : s.id)}>
+                      📁 {folderOpen === s.id ? 'Hide reports' : 'View reports'}
+                    </button>
+                    <a href={s.folder_url} target="_blank" rel="noreferrer" className="rc-navbtn rc-navbtn--wide" style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}>↗ New tab</a>
+                    {isAdmin && (s.status === 'approved' ? (
+                      <button type="button" className="rc-revbtn" disabled={busy} onClick={() => actOnSub(s.id, 'reopen')}>↩ Reopen</button>
+                    ) : (
+                      <button type="button" className="rc-pubbtn" disabled={busy} onClick={() => actOnSub(s.id, 'approve')}>✅ Approve &amp; lock</button>
+                    ))}
+                  </div>
+                  {folderOpen === s.id && (
+                    <iframe src={s.folder_url} title={`Reports — ${sel.name}`} className="rc-subframe" />
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+
+          {sel && !sel.reps.length && sel.subs.length > 0 && (
+            <div className="rc-detail-empty" style={{ padding: '20px 10px' }}>
+              <p className="rc-muted" style={{ margin: 0 }}>No generated report cards for {period ? period.name : 'this period'} yet — the submitted folder above is what the teacher sent.</p>
+            </div>
+          )}
+
           {sel && sel.reps.length > 0 && (
             <>
               <div className="rc-detail-head">

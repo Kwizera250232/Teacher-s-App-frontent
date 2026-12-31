@@ -67,7 +67,7 @@ export default function ReportCardManager() {
         ))}
       </div>
 
-      {tab === 'approvals' && <ReviewPanel token={token} onGenerate={() => setTab('generate')} />}
+      {tab === 'approvals' && <ReviewPanel token={token} isAdmin={isAdmin} onGenerate={() => setTab('generate')} />}
 
       {tab === 'dashboard' && (
         <>

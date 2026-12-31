@@ -126,7 +126,18 @@
 .rc-pv-remarks span { font-weight: 800; color: #0f172a; }
 .rc-pv-approveby { font-size: 11px; color: #94a3b8; text-align: right; margin-top: 8px; }
 
+/* submitted report folders (teacher inbox sets, embedded viewer) */
+.rc-subfolders { margin-bottom: 14px; }
+.rc-subcard { border: 1px solid #f1f5f9; background: #fafbfc; border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; }
+.rc-subcard--ok { background: #f0fdf4; border-color: #bbf7d0; }
+.rc-subrow { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.rc-subinfo strong { font-size: 13.5px; color: #0f172a; display: block; }
+.rc-subactions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.rc-navbtn--wide { width: auto; height: auto; padding: 7px 13px; font-size: 12px; font-weight: 700; }
+.rc-subframe { width: 100%; height: 480px; border: 1px solid #e2e8f0; border-radius: 10px; margin-top: 10px; background: #fff; }
+
 @media (max-width: 1000px) {
   .rc-master-detail { grid-template-columns: 1fr; }
   .rc-queue { max-height: none; }
+  .rc-subframe { height: 60vh; }
 }
