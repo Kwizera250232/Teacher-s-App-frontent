@@ -1,0 +1,355 @@
+import { useEffect, useMemo, useState } from 'react';
+import { api } from '../../api';
+import { reportCardsApi } from '../../api/reportCards';
+
+const DONE = new Set(['approved', 'published']);
+const BADGE = {
+  pending: { label: 'Pending Review', cls: 'rc-qbadge--pending' },
+  approved: { label: 'Approved & Published', cls: 'rc-qbadge--approved' },
+  draft: { label: 'Draft / Not Submitted', cls: 'rc-qbadge--draft' },
+};
+const RANK = { pending: 0, approved: 1, draft: 2 };
+
+const ordinal = (n) => {
+  if (!n) return '—';
+  const s = ['th', 'st', 'nd', 'rd'];
+  const v = n % 100;
+  return n + (s[(v - 20) % 10] || s[v] || s[0]);
+};
+const fmt = (v) => (v === null || v === undefined ? '—' : v);
+
+function setStatusOf(reps) {
+  if (!reps.length) return 'draft';
+  return reps.every((r) => DONE.has(r.status)) ? 'approved' : 'pending';
+}
+
+/* The digital report card preview (NESA-style) rendered from data_snapshot */
+function ReportPreview({ snap, reportStatus, classAvg, validation }) {
+  if (!snap) return null;
+  const subjects = Array.isArray(snap.subjects) ? snap.subjects : [];
+  const revisionNote = (Array.isArray(validation) ? validation : []).find((v) => v.code === 'revision_requested');
+  const catOut = subjects.find((s) => s.cat_out)?.cat_out;
+  const examOut = subjects.find((s) => s.exam_out)?.exam_out;
+  const totOut = subjects.find((s) => s.out_of)?.out_of || subjects.find((s) => s.maximum_marks)?.maximum_marks;
+
+  return (
+    <div className="rc-preview-card">
+      {revisionNote && (
+        <div className="rc-revision-flag">↩ Revision requested{revisionNote.message ? ` — ${revisionNote.message}` : ''}</div>
+      )}
+      <div className="rc-pv-min">REPUBLIC OF RWANDA · MINISTRY OF EDUCATION</div>
+      <div className="rc-pv-school">{snap.school_name || 'School'}</div>
+      <div className="rc-pv-sub">
+        {[snap.school_district, snap.school_sector].filter(Boolean).join(' · ')}
+        {snap.report_type ? ` — ${snap.report_type} Report Card` : ' Report Card'}
+      </div>
+      <div className="rc-pv-meta">
+        {[snap.academic_year ? `Academic Year ${snap.academic_year}` : '', snap.term_name || snap.period_name, snap.class_name].filter(Boolean).join(' · ')}
+      </div>
+
+      <div className="rc-pv-sturow">
+        <div><span className="rc-pv-lbl">Student Name</span><strong>{snap.student_name}</strong></div>
+        <div><span className="rc-pv-lbl">ID</span><strong>BS-{snap.academic_year || ''}-{snap.student_id}</strong></div>
+        <div><span className="rc-pv-lbl">Class Teacher</span><strong>{snap.class_teacher || '—'}</strong></div>
+      </div>
+
+      <table className="rc-pv-table">
+        <thead>
+          <tr>
+            <th>Subject</th>
+            <th>CAT{catOut ? ` (/${catOut})` : ''}</th>
+            <th>Exam{examOut ? ` (/${examOut})` : ''}</th>
+            <th>Total{totOut ? ` (/${totOut})` : ''}</th>
+            <th>Grade</th>
+            <th>Teacher's Remarks</th>
+          </tr>
+        </thead>
+        <tbody>
+          {subjects.map((s) => (
+            <tr key={s.subject_order || s.subject_name}>
+              <td className="rc-pv-subj">{s.subject_name}</td>
+              <td>{fmt(s.marks_obtained)}</td>
+              <td>{fmt(s.exam_marks)}</td>
+              <td className="rc-pv-tot">{fmt(s.total_marks ?? s.percentage)}</td>
+              <td><span className="rc-pv-grade">{s.grade || '—'}</span></td>
+              <td className="rc-pv-rem">{s.teacher_comment || ''}</td>
+            </tr>
+          ))}
+          {!subjects.length && <tr><td colSpan={6} style={{ textAlign: 'center', color: '#94a3b8' }}>No subjects on this report.</td></tr>}
+        </tbody>
+      </table>
+
+      <div className="rc-pv-foot">
+        <div className="rc-pv-footcell">
+          <span className="rc-pv-lbl">Total Marks</span>
+          <strong>{fmt(snap.total_marks)}{snap.maximum_marks ? ` / ${snap.maximum_marks}` : ''}</strong>
+          <em>{snap.overall_average != null ? `${snap.overall_average}%` : ''}</em>
+        </div>
+        <div className="rc-pv-footcell">
+          <span className="rc-pv-lbl">Position</span>
+          <strong>{snap.class_position ? `${ordinal(snap.class_position)} out of ${snap.class_size || '—'}` : '—'}</strong>
+        </div>
+        <div className="rc-pv-footcell">
+          <span className="rc-pv-lbl">Class Average</span>
+          <strong>{classAvg != null ? `${classAvg}%` : '—'}</strong>
+        </div>
+        {snap.attendance_percent != null && (
+          <div className="rc-pv-footcell">
+            <span className="rc-pv-lbl">Attendance</span>
+            <strong>{snap.attendance_present}/{snap.attendance_total} · {snap.attendance_percent}%</strong>
+          </div>
+        )}
+      </div>
+
+      {snap.class_teacher_comment && (
+        <div className="rc-pv-remarks"><span>Class Teacher Remarks:</span> {snap.class_teacher_comment}</div>
+      )}
+      {snap.head_teacher_comment && (
+        <div className="rc-pv-remarks"><span>Head Teacher:</span> {snap.head_teacher_comment}</div>
+      )}
+      <div className="rc-pv-approveby">
+        {reportStatus === 'published' ? `✓ Published` : reportStatus === 'approved' ? '✓ Approved — not yet published' : ''}
+        {snap.head_teacher ? ` Approved by: ${snap.head_teacher}` : ''}
+      </div>
+    </div>
+  );
+}
+
+export default function ReviewPanel({ token, onGenerate }) {
+  const [periods, setPeriods] = useState(null);
+  const [periodId, setPeriodId] = useState('');
+  const [classes, setClasses] = useState(null);
+  const [reports, setReports] = useState(null);
+  const [classFilter, setClassFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [selClassId, setSelClassId] = useState(null);
+  const [studentIdx, setStudentIdx] = useState(0);
+  const [preview, setPreview] = useState(null);
+  const [noteOpen, setNoteOpen] = useState(false);
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [toast, setToast] = useState('');
+  const [error, setError] = useState('');
+
+  const flash = (m) => { setToast(m); setTimeout(() => setToast(''), 4000); };
+
+  useEffect(() => {
+    reportCardsApi.periods(token)
+      .then((d) => {
+        const list = d.periods || [];
+        setPeriods(list);
+        const active = list.find((p) => p.is_active) || list[0];
+        if (active) setPeriodId(String(active.id));
+      })
+      .catch((e) => setError(e.message));
+    reportCardsApi.classes(token).then((d) => setClasses(d.classes || [])).catch(() => setClasses([]));
+  }, [token]);
+
+  const loadReports = () => {
+    if (!periodId) { setReports([]); return; }
+    reportCardsApi.reports({ period_id: periodId }, token).then((d) => setReports(d.reports || [])).catch(() => setReports([]));
+  };
+  useEffect(() => {
+    setReports(null); setSelClassId(null); setStudentIdx(0); setPreview(null);
+    loadReports();
+  }, [periodId]); // eslint-disable-line
+
+  // per-class queue
+  const queue = useMemo(() => (classes || []).map((c) => {
+    const reps = (reports || []).filter((r) => r.class_id === c.id)
+      .sort((a, b) => String(a.student_name).localeCompare(String(b.student_name)));
+    const avgs = reps.map((r) => Number(r.overall_average)).filter((v) => v !== null && !Number.isNaN(v));
+    return {
+      ...c, reps,
+      status: setStatusOf(reps),
+      avg: avgs.length ? Math.round((avgs.reduce((a, b) => a + b, 0) / avgs.length) * 10) / 10 : null,
+    };
+  }).sort((a, b) => (RANK[a.status] - RANK[b.status]) || String(a.name).localeCompare(String(b.name))), [classes, reports]);
+
+  const counts = useMemo(() => queue.reduce((acc, q) => { acc[q.status] += 1; return acc; }, { pending: 0, approved: 0, draft: 0 }), [queue]);
+
+  const visibleQueue = queue.filter((q) =>
+    (classFilter === 'all' || String(q.id) === String(classFilter)) &&
+    (statusFilter === 'all' || q.status === statusFilter));
+
+  const sel = queue.find((q) => q.id === selClassId) || null;
+  const selReport = sel?.reps[Math.min(studentIdx, Math.max(0, (sel?.reps.length || 1) - 1))] || null;
+
+  useEffect(() => {
+    if (!selReport) { setPreview(null); return; }
+    let alive = true;
+    setPreview(null);
+    reportCardsApi.reportData(selReport.id, token)
+      .then((d) => { if (alive) setPreview(d); })
+      .catch(() => { if (alive) setPreview(null); });
+    return () => { alive = false; };
+  }, [selReport?.id, token]); // eslint-disable-line
+
+  const pickClass = (id) => { setSelClassId(id); setStudentIdx(0); setNoteOpen(false); setNote(''); };
+
+  const approveSet = async () => {
+    if (!sel || busy) return;
+    setBusy(true);
+    try {
+      const d = await api.post('/report-cards/approve-class-set', { period_id: Number(periodId), class_id: sel.id }, token);
+      flash(`✅ ${d.published || 0} report${d.published === 1 ? '' : 's'} approved & published for ${sel.name}.`);
+      loadReports();
+    } catch (e) {
+      setError(e.message);
+    } finally { setBusy(false); }
+  };
+
+  const sendRevision = async () => {
+    if (!sel || busy) return;
+    setBusy(true);
+    try {
+      const d = await api.post('/report-cards/request-revision', { period_id: Number(periodId), class_id: sel.id, note: note.trim() || null }, token);
+      flash(`↩ Revision requested — ${d.teacher ? `${d.teacher} was notified` : 'flagged'} (${d.flagged} reports).`);
+      setNoteOpen(false); setNote('');
+      loadReports();
+    } catch (e) {
+      setError(e.message);
+    } finally { setBusy(false); }
+  };
+
+  if (periods === null) return <p className="rc-muted" style={{ padding: 14 }}>Loading…</p>;
+  if (!periods.length) {
+    return (
+      <div className="rc-card" style={{ textAlign: 'center', padding: 30 }}>
+        <div style={{ fontSize: 34, marginBottom: 8 }}>📋</div>
+        <h3>No reporting period yet</h3>
+        <p className="rc-muted">Create a period (academic year + term) in the <b>Periods</b> tab, then generate report cards.</p>
+      </div>
+    );
+  }
+
+  const period = periods.find((p) => String(p.id) === String(periodId));
+
+  return (
+    <div>
+      {/* header filters + generate */}
+      <div className="rc-approvals-head">
+        <div className="rc-approvals-filters">
+          <select className="rc-sel" value={periodId} onChange={(e) => setPeriodId(e.target.value)}>
+            {periods.map((p) => (
+              <option key={p.id} value={p.id}>{p.name} • {p.academic_year}</option>
+            ))}
+          </select>
+          <select className="rc-sel" value={classFilter} onChange={(e) => setClassFilter(e.target.value)}>
+            <option value="all">All Classes</option>
+            {(classes || []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+          <select className="rc-sel" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+            <option value="all">Status: All</option>
+            <option value="pending">Pending Review</option>
+            <option value="approved">Approved &amp; Published</option>
+            <option value="draft">Drafts / Not Submitted</option>
+          </select>
+        </div>
+        <button type="button" className="rc-gen-btn" onClick={onGenerate}>+ Generate Report Cards</button>
+      </div>
+
+      {/* summary pills */}
+      <div className="rc-status-strip">
+        <button type="button" className={`rc-spill rc-spill--pending${statusFilter === 'pending' ? ' on' : ''}`} onClick={() => setStatusFilter(statusFilter === 'pending' ? 'all' : 'pending')}>
+          ⏳ {counts.pending} Pending Review
+        </button>
+        <button type="button" className={`rc-spill rc-spill--approved${statusFilter === 'approved' ? ' on' : ''}`} onClick={() => setStatusFilter(statusFilter === 'approved' ? 'all' : 'approved')}>
+          ✅ {counts.approved} Approved &amp; Published
+        </button>
+        <button type="button" className={`rc-spill rc-spill--draft${statusFilter === 'draft' ? ' on' : ''}`} onClick={() => setStatusFilter(statusFilter === 'draft' ? 'all' : 'draft')}>
+          📝 {counts.draft} Drafts / Not Submitted
+        </button>
+      </div>
+
+      {error && <div className="rc-errbox">{error}</div>}
+      {toast && <div className="rc-toastbox">{toast}</div>}
+
+      <div className="rc-master-detail">
+        {/* LEFT — class submission queue */}
+        <div className="rc-queue">
+          <div className="rc-qtitle">Class Submissions</div>
+          {reports === null && <p className="rc-muted" style={{ padding: '8px 4px' }}>Loading submissions…</p>}
+          {reports !== null && !visibleQueue.length && (
+            <p className="rc-muted" style={{ padding: '8px 4px' }}>No classes match this filter.</p>
+          )}
+          {visibleQueue.map((q) => (
+            <button
+              key={q.id}
+              type="button"
+              className={`rc-qcard${selClassId === q.id ? ' rc-qcard--sel' : ''}`}
+              onClick={() => pickClass(q.id)}
+            >
+              <div className="rc-qtop">
+                <strong>{q.name}</strong>
+                <span className={`rc-qbadge ${BADGE[q.status].cls}`}>{BADGE[q.status].label}</span>
+              </div>
+              <div className="rc-qmeta">
+                {q.status === 'draft'
+                  ? `No reports generated yet${q.teacher_name ? ` · ${q.teacher_name}` : ''}`
+                  : `Submitted by ${q.teacher_name || 'teacher'} · ${q.reps.length} report${q.reps.length === 1 ? '' : 's'}`}
+              </div>
+              <div className="rc-qmeta">
+                {q.student_count} students{q.avg != null ? ` · Class Average ${q.avg}%` : ''}
+              </div>
+            </button>
+          ))}
+        </div>
+
+        {/* RIGHT — preview + actions */}
+        <div className="rc-detail">
+          {!sel && (
+            <div className="rc-detail-empty">
+              <div style={{ fontSize: 34, marginBottom: 8 }}>📄</div>
+              <p>Select a class on the left to review its report cards{period ? ` for ${period.name}` : ''}.</p>
+            </div>
+          )}
+          {sel && sel.status === 'draft' && (
+            <div className="rc-detail-empty">
+              <div style={{ fontSize: 34, marginBottom: 8 }}>📝</div>
+              <p><b>{sel.name}</b> has no generated reports for this period.</p>
+              <button type="button" className="rc-gen-btn" onClick={onGenerate}>+ Generate for {sel.name}</button>
+            </div>
+          )}
+          {sel && sel.reps.length > 0 && (
+            <>
+              <div className="rc-detail-head">
+                <div>
+                  <div className="rc-qtitle">Report Card Preview</div>
+                  <div className="rc-qmeta">
+                    Student: {selReport?.student_name} ({Math.min(studentIdx + 1, sel.reps.length)} of {sel.reps.length})
+                  </div>
+                </div>
+                <div className="rc-detail-nav">
+                  <button type="button" className="rc-navbtn" disabled={studentIdx <= 0} onClick={() => setStudentIdx((i) => i - 1)}>‹</button>
+                  <button type="button" className="rc-navbtn" disabled={studentIdx >= sel.reps.length - 1} onClick={() => setStudentIdx((i) => i + 1)}>›</button>
+                  <button type="button" className="rc-revbtn" disabled={busy || sel.status === 'approved'} onClick={() => setNoteOpen((v) => !v)}>Request Revision</button>
+                  <button type="button" className="rc-pubbtn" disabled={busy || sel.status === 'approved'} onClick={approveSet}>
+                    {sel.status === 'approved' ? '✓ Published' : 'Approve & Publish Set'}
+                  </button>
+                </div>
+              </div>
+
+              {noteOpen && (
+                <div className="rc-notebox">
+                  <input
+                    className="rc-noteinput"
+                    placeholder="What should the teacher fix? (optional note)"
+                    value={note}
+                    onChange={(e) => setNote(e.target.value)}
+                    onKeyDown={(e) => e.key === 'Enter' && sendRevision()}
+                  />
+                  <button type="button" className="rc-revbtn rc-revbtn--solid" disabled={busy} onClick={sendRevision}>Send to teacher</button>
+                </div>
+              )}
+
+              {preview === null
+                ? <p className="rc-muted" style={{ padding: 20, textAlign: 'center' }}>Loading preview…</p>
+                : <ReportPreview snap={preview.data} reportStatus={selReport?.status} classAvg={sel.avg} validation={preview.validation} />}
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

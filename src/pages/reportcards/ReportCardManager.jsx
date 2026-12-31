@@ -9,6 +9,7 @@ import PeriodsPanel from '../../components/reportCards/PeriodsPanel';
 import SchoolDetailsPanel from '../../components/reportCards/SchoolDetailsPanel';
 import GeneratePanel from '../../components/reportCards/GeneratePanel';
 import JobsPanel from '../../components/reportCards/JobsPanel';
+import ReviewPanel from '../../components/reportCards/ReviewPanel';
 import './ReportCards.css';
 
 const TYPE_LABELS = { mid_term: 'Mid-Term', end_term: 'End-of-Term', yearly: 'Annual' };
@@ -17,7 +18,7 @@ export default function ReportCardManager() {
   const { user, token } = useAuth();
   const navigate = useNavigate();
   const isAdmin = user?.role === 'head_teacher' || user?.role === 'admin';
-  const [tab, setTab] = useState('dashboard');
+  const [tab, setTab] = useState('approvals');
   const [stats, setStats] = useState(null);
   const [error, setError] = useState('');
   const [subscription, setSubscription] = useState(undefined);
@@ -33,6 +34,7 @@ export default function ReportCardManager() {
   useEffect(() => { loadStats(); }, [token]);
 
   const tabs = useMemo(() => ([
+    { id: 'approvals', label: 'Approvals' },
     { id: 'dashboard', label: 'Dashboard' },
     { id: 'templates', label: 'Templates' },
     ...(isAdmin ? [{ id: 'details', label: 'School details' }, { id: 'periods', label: 'Periods' }] : []),
@@ -44,8 +46,8 @@ export default function ReportCardManager() {
     <div className="rc-wrap">
       <div className="rc-head">
         <button type="button" className="rc-back" onClick={() => navigate(-1)}>← Back</button>
-        <h1>📋 Report Cards</h1>
-        <span className="rc-muted">School Word-template report generation</span>
+        <h1>Report Cards &amp; Approvals</h1>
+        <span className="rc-muted">Review, approve, and publish termly report cards across all classes</span>
       </div>
 
       {error && <div className="rc-errbox">{error}</div>}
@@ -64,6 +66,8 @@ export default function ReportCardManager() {
           <button key={t.id} type="button" className={`rc-tab${tab === t.id ? ' active' : ''}`} onClick={() => setTab(t.id)}>{t.label}</button>
         ))}
       </div>
+
+      {tab === 'approvals' && <ReviewPanel token={token} onGenerate={() => setTab('generate')} />}
 
       {tab === 'dashboard' && (
         <>
