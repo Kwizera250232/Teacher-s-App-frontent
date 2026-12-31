@@ -87,34 +87,32 @@ function TeacherRow({ t, i, onReview }) {
   );
 }
 
-/* Pure-CSS horizontal bar chart — class averages */
+/* Vertical bar chart — class averages, Top-3 leaderboard on the right (mockup layout) */
 function StandingsCard({ classes, tops }) {
   const medal = (i) => ['🥇', '🥈', '🥉'][i] || `${i + 1}.`;
+  const BAR_COLORS = ['#7c3aed', '#16a34a'];
   if (!classes.length && !tops.length) {
     return <p className="ht-analytics-empty">No marks yet — class standings appear once teachers enter CAT or exam marks.</p>;
   }
   return (
-    <>
-      <div className="ht-bars">
+    <div className="ht-stand">
+      <div className="ht-vbars">
         {classes.map((c, i) => (
-          <div key={c.id} className="ht-bar-row">
-            <div className="ht-bar-label" title={`${c.name} — ${c.teacher_name || ''}`}>
-              <span className="ht-bar-rank">{medal(i)}</span>
-              <span className="ht-bar-name">{c.name}</span>
-            </div>
-            <div className="ht-bar-track">
+          <div key={c.id} className="ht-vcol" title={`${c.name} — ${c.teacher_name || ''}${c.subject ? ` · ${c.subject}` : ''}`}>
+            <span className="ht-vpct" style={{ color: pctColor(c.avg_pct) }}>{c.avg_pct}%</span>
+            <div className="ht-vtrack">
               <div
-                className="ht-bar-fill"
-                style={{ width: `${Math.max(4, Math.min(100, c.avg_pct || 0))}%`, background: pctColor(c.avg_pct) }}
+                className="ht-vbar"
+                style={{ height: `${Math.max(4, Math.min(100, c.avg_pct || 0))}%`, background: BAR_COLORS[i % 2] }}
               />
             </div>
-            <span className="ht-bar-val" style={{ color: pctColor(c.avg_pct) }}>{c.avg_pct}%</span>
+            <span className="ht-vname">{medal(i)} {c.name}</span>
           </div>
         ))}
       </div>
       {tops.length > 0 && (
-        <div className="ht-top3">
-          <div className="ht-top3-title">Top students</div>
+        <div className="ht-top3 ht-top3--side">
+          <div className="ht-top3-title">Top 3 Students</div>
           {tops.slice(0, 3).map((s, i) => (
             <div key={s.id} className="ht-top3-row">
               <span className="ht-top3-medal">{medal(i)}</span>
@@ -125,7 +123,7 @@ function StandingsCard({ classes, tops }) {
           ))}
         </div>
       )}
-    </>
+    </div>
   );
 }
 

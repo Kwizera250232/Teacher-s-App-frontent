@@ -761,53 +761,66 @@
   margin: 8px 0;
 }
 
-/* Class standings bar chart */
-.ht-bars {
+/* Class standings — vertical bar chart + Top-3 side list */
+.ht-stand {
+  display: flex;
+  gap: 18px;
+  align-items: stretch;
+}
+.ht-vbars {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  min-width: 0;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+.ht-vcol {
+  flex: 1;
+  min-width: 44px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-}
-.ht-bar-row {
-  display: grid;
-  grid-template-columns: minmax(120px, 200px) 1fr 48px;
   align-items: center;
-  gap: 10px;
+  gap: 6px;
 }
-.ht-bar-label {
+.ht-vpct {
+  font-size: 11px;
+  font-weight: 800;
+}
+.ht-vtrack {
+  width: 100%;
+  max-width: 46px;
+  height: 130px;
+  background: #f1f5f9;
+  border-radius: 8px;
   display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
+  align-items: flex-end;
+  overflow: hidden;
 }
-.ht-bar-rank {
-  font-size: 15px;
-  width: 22px;
-  text-align: center;
-  flex-shrink: 0;
+.ht-vbar {
+  width: 100%;
+  border-radius: 8px 8px 0 0;
+  transition: height 0.5s ease;
 }
-.ht-bar-name {
-  font-size: 13px;
+.ht-vname {
+  font-size: 10.5px;
   font-weight: 700;
-  color: var(--text);
+  color: var(--text-secondary);
+  text-align: center;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.ht-bar-track {
-  height: 12px;
-  background: #f1f5f9;
-  border-radius: 999px;
-  overflow: hidden;
-}
-.ht-bar-fill {
-  height: 100%;
-  border-radius: 999px;
-  transition: width 0.5s ease;
-}
-.ht-bar-val {
-  font-size: 13px;
-  font-weight: 800;
-  text-align: right;
+.ht-top3--side {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
+  border-left: 1px solid #f1f5f9;
+  padding-left: 16px;
+  width: 200px;
+  flex-shrink: 0;
 }
 .ht-top3 {
   margin-top: 14px;
@@ -1135,8 +1148,15 @@
   .ht-kpis {
     grid-template-columns: repeat(2, 1fr);
   }
-  .ht-bar-row {
-    grid-template-columns: minmax(90px, 130px) 1fr 42px;
+  .ht-stand {
+    flex-direction: column;
+  }
+  .ht-top3--side {
+    width: auto;
+    border-left: none;
+    border-top: 1px solid #f1f5f9;
+    padding-left: 0;
+    padding-top: 12px;
   }
   .ht-alert-bar {
     margin: -12px 0 16px;
