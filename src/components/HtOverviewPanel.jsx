@@ -113,14 +113,17 @@ function StandingsCard({ classes, tops }) {
       {tops.length > 0 && (
         <div className="ht-top3 ht-top3--side">
           <div className="ht-top3-title">Top 3 Students</div>
-          {tops.slice(0, 3).map((s, i) => (
-            <div key={s.id} className="ht-top3-row">
-              <span className="ht-top3-medal">{medal(i)}</span>
-              <span className="ht-top3-name">{s.name}</span>
-              <span className="ht-top3-classes">{s.classes}</span>
-              <span className="ht-top3-pct" style={{ color: pctColor(s.avg_pct) }}>{s.avg_pct}%</span>
-            </div>
-          ))}
+          {tops.slice(0, 3).map((s, i) => {
+            const pct = s.avg_pct ?? s.pct ?? 0;
+            return (
+              <div key={s.id} className="ht-top3-row">
+                <span className="ht-top3-medal">{medal(i)}</span>
+                <span className="ht-top3-name">{s.name}</span>
+                <span className="ht-top3-classes">{s.classes || ''}</span>
+                <span className="ht-top3-pct" style={{ color: pctColor(pct) }}>{pct}%</span>
+              </div>
+            );
+          })}
         </div>
       )}
     </div>
@@ -181,6 +184,8 @@ export default function HtOverviewPanel({ token, onError, onGoReports, onGoSchoo
   const [data, setData] = useState(null);
   const [teachers, setTeachers] = useState(null);
   const [standings, setStandings] = useState(null);
+  const [marksType, setMarksType] = useState('all');
+  const [classFilter, setClassFilter] = useState('all');
   const [att, setAtt] = useState(null);
   const [tFilter, setTFilter] = useState('all');
 
@@ -194,16 +199,22 @@ export default function HtOverviewPanel({ token, onError, onGoReports, onGoSchoo
       .then((r) => r.json())
       .then((d) => { if (alive) setTeachers(d.teachers || []); })
       .catch(() => { if (alive) setTeachers([]); });
-    fetch(`${API_BASE}/catmarks/school-standings`, { headers: { Authorization: `Bearer ${token}` } })
-      .then((r) => r.json())
-      .then((d) => { if (alive) setStandings(d); })
-      .catch(() => { if (alive) setStandings({ classes: [], top_students: [] }); });
     fetch(`${API_BASE}/attendance/school/overview`, { headers: { Authorization: `Bearer ${token}` } })
       .then((r) => r.ok ? r.json() : { classes: [] })
       .then((d) => { if (alive) setAtt(d); })
       .catch(() => { if (alive) setAtt({ classes: [] }); });
     return () => { alive = false; };
   }, [token]); // eslint-disable-line
+
+  // standings refetch when the marks-type dropdown changes
+  useEffect(() => {
+    let alive = true;
+    fetch(`${API_BASE}/catmarks/school-standings?type=${marksType}`, { headers: { Authorization: `Bearer ${token}` } })
+      .then((r) => r.json())
+      .then((d) => { if (alive) setStandings(d); })
+      .catch(() => { if (alive) setStandings({ classes: [], top_students: [] }); });
+    return () => { alive = false; };
+  }, [token, marksType]);
 
   if (!data) return <p style={{ color: '#64748b', padding: '20px 4px' }}>Loading school overview…</p>;
   if (!data.school) {
@@ -265,11 +276,45 @@ export default function HtOverviewPanel({ token, onError, onGoReports, onGoSchoo
       {/* Analytics grid */}
       <div className="ht-analytics">
         <div className="ht-card">
-          <h3 className="ht-card-title">Class Standings — CAT &amp; Exam Marks</h3>
-          <p className="ht-card-sub">Ranked by class average</p>
+          <div className="ht-card-head">
+            <div>
+              <h3 className="ht-card-title">Class Standings — CAT &amp; Exam Marks</h3>
+              <p className="ht-card-sub">Ranked by class average</p>
+            </div>
+            <div className="ht-card-filters">
+              <select
+                className="ht-select"
+                value={marksType}
+                onChange={(e) => setMarksType(e.target.value)}
+                aria-label="Marks type"
+              >
+                <option value="all">CAT &amp; Exam</option>
+                <option value="cat">CAT only</option>
+                <option value="exam">Exam only</option>
+              </select>
+              <select
+                className="ht-select"
+                value={classFilter}
+                onChange={(e) => setClassFilter(e.target.value)}
+                aria-label="Filter classes"
+              >
+                <option value="all">All Classes</option>
+                {(standings?.classes || []).map((c) => (
+                  <option key={c.id} value={c.id}>{c.name}</option>
+                ))}
+              </select>
+            </div>
+          </div>
           {standings === null
             ? <p className="ht-analytics-empty">Loading standings…</p>
-            : <StandingsCard classes={standings.classes || []} tops={standings.top_students || []} />}
+            : (() => {
+                const sClasses = standings.classes || [];
+                const filtered = classFilter === 'all' ? sClasses : sClasses.filter((c) => String(c.id) === String(classFilter));
+                const selClass = classFilter === 'all' ? null : filtered[0];
+                // per-class top students carry `pct`; school-wide list carries `avg_pct` + `classes`
+                const tops = selClass ? (selClass.top_students || []) : (standings.top_students || []);
+                return <StandingsCard classes={filtered} tops={tops} />;
+              })()}
         </div>
         <div className="ht-card">
           <h3 className="ht-card-title">Report Card Submission Progress</h3>
